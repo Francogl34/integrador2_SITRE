@@ -1,0 +1,690 @@
+{% extends "base.html" %}
+
+{% block title %}Caso {{ case.case_number }} - SITRE{% endblock %}
+
+{% block content %}
+<div class="case-detail-container">
+    <div class="case-header-card case-header-level-{{ case.current_level or 'none' }}">
+        <div class="case-title-row">
+            <div>
+                <h2>{{ case.case_number }}</h2>
+                <p class="patient-headline">
+                    <strong>Paciente:</strong> {{ case.patient.get_full_name() }} |
+                    <strong>Edad:</strong> {{ case.patient.age }} años |
+                    <strong>Género:</strong> {{ case.patient.gender }}
+                    {% if case.patient.is_anonymous %}
+                        <span class="badge badge-warning">NN / DESCONOCIDO</span>
+                    {% endif %}
+                </p>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin: 4px 0 0 0;">
+                    <strong>Ficha SOAPS:</strong> {{ case.patient.soaps_code or 'SOAPS-2026-REG' }} |
+                    <strong>SUS Ley 1152:</strong> {{ case.patient.sus_code or 'SUS-HABILITADO' }} |
+                    <strong>OTB:</strong> {{ case.patient.otb_origin or 'Distrito 3 - Sarcobamba' }} |
+                    <strong>Motivo:</strong> {{ case.patient.consultation_reason or 'Urgencias' }}
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <span class="triage-badge triage-level-{{ case.current_level or 'none' }}">
+                    <span class="triage-dot" aria-hidden="true"></span>
+                    {{ case.triage_label_es }}
+                </span>
+                <span class="status-pill status-{{ case.status }}">{{ case.status_label_es|upper }}</span>
+                <a href="{{ url_for('rppg.capture_modal', case_id=case.id) }}" class="btn btn-teal">Cargar foto / Cámara IA</a>
+                <a href="{{ url_for('triage.evaluate_case', case_id=case.id) }}" class="btn btn-primary">Reevaluar Triaje</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="routing-banner" aria-label="Derivacion clinica automatica">
+        <div class="routing-banner-items">
+            <div>
+                <span class="routing-item-label">Especialidad Derivada</span>
+                <span class="routing-item-value">{{ case.assigned_specialty or 'Evaluación General de Urgencias' }}</span>
+            </div>
+            <div>
+                <span class="routing-item-label">Médico Especialista Asignado</span>
+                <span class="routing-item-value">{{ case.assigned_doctor_name or 'Se asigna automáticamente al registrar signos o cámara' }}</span>
+            </div>
+            <div>
+                <span class="routing-item-label">Área Exacta de Atención</span>
+                <span class="routing-item-value">{{ case.destination_area_name or 'Sala de Espera Urgencias' }}</span>
+            </div>
+        </div>
+        {% if case.destination_area_code %}
+            <span class="badge badge-primary">Área {{ case.destination_area_code }}</span>
+        {% endif %}
+    </div>
+
+    <div class="bento-2-1">
+        <div class="grid-col">
+            <div class="panel-card panel-accent-teal">
+                <div class="chart-card-head" style="margin-bottom: 14px;">
+                    <div class="chart-title-group">
+                        <span class="chart-icon-badge icon-crimson" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                        </span>
+                        <div>
+                            <h3 style="margin: 0;">Últimos Signos Vitales Registrados</h3>
+                            <p class="chart-subtitle">
+                                {% if latest_vitals and latest_vitals.measured_at %}
+                                    Medición registrada el {{ latest_vitals.measured_at.strftime('%d/%m/%Y %H:%M:%S') }}
+                                {% else %}
+                                    Panel visual de parámetros fisiológicos e indicadores de riesgo
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    {% if latest_vitals %}
+                    <div class="vitals-meta-strip">
+                        <span class="tag-source">{{ latest_vitals.source|upper }}</span>
+                        {% if latest_vitals.on_oxygen %}
+                            <span class="status-pill status-in_care">O₂ Suplementario: SÍ</span>
+                        {% else %}
+                            <span class="status-pill status-discharged">Aire ambiente (Sin O₂)</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if latest_vitals %}
+                    {% set hr_state = 'crit' if latest_vitals.heart_rate is not none and (latest_vitals.heart_rate < 50 or latest_vitals.heart_rate > 120) else ('warn' if latest_vitals.heart_rate is not none and (latest_vitals.heart_rate < 60 or latest_vitals.heart_rate > 100) else 'ok') %}
+                    {% set rr_state = 'crit' if latest_vitals.respiratory_rate is not none and (latest_vitals.respiratory_rate < 10 or latest_vitals.respiratory_rate > 24) else ('warn' if latest_vitals.respiratory_rate is not none and (latest_vitals.respiratory_rate < 12 or latest_vitals.respiratory_rate > 20) else 'ok') %}
+                    {% set spo2_state = 'crit' if latest_vitals.spo2 is not none and latest_vitals.spo2 < 90 else ('warn' if latest_vitals.spo2 is not none and latest_vitals.spo2 < 95 else 'ok') %}
+                    {% set bp_state = 'crit' if (latest_vitals.systolic_bp is not none and (latest_vitals.systolic_bp < 90 or latest_vitals.systolic_bp >= 180)) or (latest_vitals.diastolic_bp is not none and latest_vitals.diastolic_bp >= 110) else ('warn' if (latest_vitals.systolic_bp is not none and latest_vitals.systolic_bp >= 140) or (latest_vitals.diastolic_bp is not none and latest_vitals.diastolic_bp >= 90) else 'ok') %}
+                    {% set temp_state = 'crit' if latest_vitals.temperature is not none and (latest_vitals.temperature >= 39.0 or latest_vitals.temperature < 35.5) else ('warn' if latest_vitals.temperature is not none and (latest_vitals.temperature >= 37.6 or latest_vitals.temperature < 36.0) else 'ok') %}
+                    {% set avpu_state = 'crit' if latest_vitals.consciousness and latest_vitals.consciousness != 'alert' else 'ok' %}
+
+                    <div class="vitals-kpi-strip" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                        <div class="vital-kpi-pill {{ 'is-critical' if hr_state == 'crit' else ('is-warning' if hr_state == 'warn' else 'is-ok') }}">
+                            <div class="vital-kpi-head">
+                                <span class="kpi-icon-badge icon-crimson" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                                </span>
+                                <span class="vital-status-tag {{ hr_state }}">{{ 'Crítico' if hr_state == 'crit' else ('Alerta' if hr_state == 'warn' else 'Normal') }}</span>
+                            </div>
+                            <span class="vital-kpi-label">Frec. Cardíaca</span>
+                            <span class="vital-kpi-value">{{ latest_vitals.heart_rate|round(0)|int if latest_vitals.heart_rate is not none else '--' }} <small>lpm</small></span>
+                            <span class="vital-kpi-meta">Normal: 60–100 lpm</span>
+                        </div>
+
+                        <div class="vital-kpi-pill {{ 'is-critical' if rr_state == 'crit' else ('is-warning' if rr_state == 'warn' else 'is-ok') }}">
+                            <div class="vital-kpi-head">
+                                <span class="kpi-icon-badge icon-emerald" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                                </span>
+                                <span class="vital-status-tag {{ rr_state }}">{{ 'Crítico' if rr_state == 'crit' else ('Alerta' if rr_state == 'warn' else 'Normal') }}</span>
+                            </div>
+                            <span class="vital-kpi-label">Frec. Respiratoria</span>
+                            <span class="vital-kpi-value">{{ latest_vitals.respiratory_rate|round(0)|int if latest_vitals.respiratory_rate is not none else '--' }} <small>rpm</small></span>
+                            <span class="vital-kpi-meta">Normal: 12–20 rpm</span>
+                        </div>
+
+                        <div class="vital-kpi-pill {{ 'is-critical' if spo2_state == 'crit' else ('is-warning' if spo2_state == 'warn' else 'is-ok') }}">
+                            <div class="vital-kpi-head">
+                                <span class="kpi-icon-badge icon-blue" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                                </span>
+                                <span class="vital-status-tag {{ spo2_state }}">{{ 'Crítico' if spo2_state == 'crit' else ('Alerta' if spo2_state == 'warn' else 'Normal') }}</span>
+                            </div>
+                            <span class="vital-kpi-label">Saturación SpO₂</span>
+                            <span class="vital-kpi-value">{{ latest_vitals.spo2|round(0)|int if latest_vitals.spo2 is not none else '--' }} <small>%</small></span>
+                            <span class="vital-kpi-meta">Normal: 95–100 %</span>
+                        </div>
+
+                        <div class="vital-kpi-pill {{ 'is-critical' if bp_state == 'crit' else ('is-warning' if bp_state == 'warn' else 'is-ok') }}">
+                            <div class="vital-kpi-head">
+                                <span class="kpi-icon-badge icon-indigo" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 12l4-4"/><path d="M12 7v1"/></svg>
+                                </span>
+                                <span class="vital-status-tag {{ bp_state }}">{{ 'Crítico' if bp_state == 'crit' else ('Alerta' if bp_state == 'warn' else 'Normal') }}</span>
+                            </div>
+                            <span class="vital-kpi-label">Presión Arterial</span>
+                            <span class="vital-kpi-value">{{ latest_vitals.systolic_bp|round(0)|int if latest_vitals.systolic_bp is not none else '--' }}/{{ latest_vitals.diastolic_bp|round(0)|int if latest_vitals.diastolic_bp is not none else '--' }}</span>
+                            <span class="vital-kpi-meta">Normal: 90–139 / &lt;90 mmHg</span>
+                        </div>
+
+                        <div class="vital-kpi-pill {{ 'is-critical' if temp_state == 'crit' else ('is-warning' if temp_state == 'warn' else 'is-ok') }}">
+                            <div class="vital-kpi-head">
+                                <span class="kpi-icon-badge icon-amber" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                                </span>
+                                <span class="vital-status-tag {{ temp_state }}">{{ 'Crítico' if temp_state == 'crit' else ('Alerta' if temp_state == 'warn' else 'Normal') }}</span>
+                            </div>
+                            <span class="vital-kpi-label">Temperatura</span>
+                            <span class="vital-kpi-value">{{ '%.1f'|format(latest_vitals.temperature) if latest_vitals.temperature is not none else '--' }} <small>°C</small></span>
+                            <span class="vital-kpi-meta">Normal: 36.0–37.5 °C</span>
+                        </div>
+
+                        <div class="vital-kpi-pill {{ 'is-critical' if avpu_state == 'crit' else 'is-ok' }}">
+                            <div class="vital-kpi-head">
+                                <span class="kpi-icon-badge icon-violet" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                </span>
+                                <span class="vital-status-tag {{ avpu_state }}">{{ 'Alterado' if avpu_state == 'crit' else 'Normal' }}</span>
+                            </div>
+                            <span class="vital-kpi-label">Conciencia (AVPU)</span>
+                            <span class="vital-kpi-value" style="font-size: 0.96rem; line-height: 1.25;">{{ latest_vitals.consciousness_label_es }}</span>
+                            <span class="vital-kpi-meta">Esperado: Alerta</span>
+                        </div>
+                    </div>
+
+                    <div class="bento-2" style="margin-top: 6px;">
+                        <div class="chart-card accent-crimson" style="margin-bottom: 0;">
+                            <div class="chart-card-head">
+                                <div class="chart-title-group">
+                                    <span class="chart-icon-badge icon-crimson" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="12 2 19 7 22 14 17 21 7 21 2 14 5 7 12 2"/></svg>
+                                    </span>
+                                    <div>
+                                        <h3>Perfil de Estabilidad Clínica</h3>
+                                        <p class="chart-subtitle">6 signos vitales vs. rango óptimo (100%)</p>
+                                    </div>
+                                </div>
+                                <span class="chart-pill">Radar</span>
+                            </div>
+                            <div class="chart-canvas-wrap">
+                                <canvas id="caseVitalsRadarChart" aria-label="Gráfico radar de estabilidad de signos vitales"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card accent-indigo" style="margin-bottom: 0;">
+                            <div class="chart-card-head">
+                                <div class="chart-title-group">
+                                    <span class="chart-icon-badge icon-indigo" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                                    </span>
+                                    <div>
+                                        {% if vitals_history|length >= 2 %}
+                                            <h3>Evolución de Signos Vitales</h3>
+                                            <p class="chart-subtitle">{{ vitals_history|length }} mediciones registradas en este caso</p>
+                                        {% else %}
+                                            <h3>Signos Vitales vs. Referencia Normal</h3>
+                                            <p class="chart-subtitle">Escala comparativa respecto al rango fisiológico</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <span class="chart-pill">{{ 'Tendencia' if vitals_history|length >= 2 else 'Referencia' }}</span>
+                            </div>
+                            <div class="chart-canvas-wrap">
+                                <canvas id="caseVitalsDetailChart" aria-label="Gráfico comparativo o de tendencia de signos vitales"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <details class="vitals-details-toggle">
+                        <summary>Ver tabla numérica detallada</summary>
+                        <table class="table-vitals">
+                            <tbody>
+                                <tr>
+                                    <th>Fuente:</th>
+                                    <td><span class="tag-source">{{ latest_vitals.source|upper }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Frecuencia Cardíaca (FC):</th>
+                                    <td><strong>{{ latest_vitals.heart_rate or '--' }}</strong> lpm <small class="text-muted">(Normal: 60–100 lpm)</small></td>
+                                </tr>
+                                <tr>
+                                    <th>Frecuencia Respiratoria (FR):</th>
+                                    <td><strong>{{ latest_vitals.respiratory_rate or '--' }}</strong> rpm <small class="text-muted">(Normal: 12–20 rpm)</small></td>
+                                </tr>
+                                <tr>
+                                    <th>Saturación O₂ (SpO₂):</th>
+                                    <td><strong>{{ latest_vitals.spo2 or '--' }}</strong> % <small class="text-muted">(Normal: 95–100 %)</small></td>
+                                </tr>
+                                <tr>
+                                    <th>Presión Arterial:</th>
+                                    <td><strong>{{ latest_vitals.systolic_bp or '--' }} / {{ latest_vitals.diastolic_bp or '--' }}</strong> mmHg <small class="text-muted">(Normal: 90–139 / &lt;90)</small></td>
+                                </tr>
+                                <tr>
+                                    <th>Temperatura:</th>
+                                    <td><strong>{{ latest_vitals.temperature or '--' }}</strong> °C <small class="text-muted">(Normal: 36.0–37.5 °C)</small></td>
+                                </tr>
+                                <tr>
+                                    <th>Nivel de Conciencia (AVPU):</th>
+                                    <td><strong>{{ latest_vitals.consciousness_label_es }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Oxígeno Suplementario:</th>
+                                    <td><strong>{{ "SÍ" if latest_vitals.on_oxygen else "NO" }}</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </details>
+                {% else %}
+                    <div class="alert alert-info" style="margin-bottom: 0;">
+                        <span class="alert-type">SIN DATOS</span>
+                        <span>Aún no se han registrado signos vitales para este caso. Complete el formulario lateral o utilice la <strong>Cámara IA</strong> para iniciar el monitoreo gráfico.</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="panel-card panel-accent-rose">
+                <h3>Banderas Rojas Clínicas (Riesgo Vital Inmediato)</h3>
+                <form method="POST" action="{{ url_for('admission.update_case_red_flags', case_id=case.id) }}">
+                    <div class="red-flags-list">
+                        {% for rf in red_flags %}
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="red_flags" value="{{ rf.id }}" {% if rf.id in assigned_flags %}checked{% endif %}>
+                                <span>{{ rf.description_es }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <div class="form-actions" style="margin-top: 14px;">
+                        <button type="submit" class="btn btn-secondary">Actualizar Banderas Rojas</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <aside class="sticky-side-col" aria-label="Registro manual de signos vitales">
+            <div class="panel-card panel-accent-indigo">
+                <h3>Registro Manual de Signos Vitales</h3>
+                <form method="POST" action="{{ url_for('admission.add_vitals', case_id=case.id) }}" class="vitals-form">
+                    <input type="hidden" name="source" value="manual">
+
+                    <div class="form-row">
+                        <div class="form-group col-half">
+                            <label for="heart_rate">Pulso / FC (lpm):</label>
+                            <input type="number" step="1" id="heart_rate" name="heart_rate" class="form-control" required placeholder="Ej. 75">
+                        </div>
+                        <div class="form-group col-half">
+                            <label for="respiratory_rate">Frec. Respiratoria (rpm):</label>
+                            <input type="number" step="1" id="respiratory_rate" name="respiratory_rate" class="form-control" required placeholder="Ej. 16">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-half">
+                            <label for="spo2">Saturación SpO₂ (%):</label>
+                            <input type="number" step="1" id="spo2" name="spo2" class="form-control" min="50" max="100" required placeholder="Ej. 97">
+                        </div>
+                        <div class="form-group col-half">
+                            <label for="systolic_bp">Presión Sistólica (mmHg):</label>
+                            <input type="number" step="1" id="systolic_bp" name="systolic_bp" class="form-control" required placeholder="Ej. 120">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-half">
+                            <label for="diastolic_bp">Presión Diastólica (mmHg):</label>
+                            <input type="number" step="1" id="diastolic_bp" name="diastolic_bp" class="form-control" placeholder="Ej. 80">
+                        </div>
+                        <div class="form-group col-half">
+                            <label for="temperature">Temperatura (°C):</label>
+                            <input type="number" step="0.1" id="temperature" name="temperature" class="form-control" required placeholder="Ej. 36.8">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="consciousness">Nivel de Conciencia (Escala AVPU):</label>
+                        <select id="consciousness" name="consciousness" class="form-control" required>
+                            {% for code in consciousness_options %}
+                                <option value="{{ code }}">{{ consciousness_labels.get(code, code) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-check-group">
+                        <input type="checkbox" id="on_oxygen" name="on_oxygen" value="true">
+                        <label for="on_oxygen"><strong>Requiere / Recibe Oxígeno Suplementario</strong></label>
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 16px;">
+                        <button type="submit" class="btn btn-primary btn-large btn-block">Guardar Medición de Signos</button>
+                    </div>
+                </form>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+
+    const latestVitals = {{ (latest_vitals.to_dict() if latest_vitals else None) | tojson }};
+    const vitalsHistory = {{ (vitals_history_data if vitals_history_data else []) | tojson }};
+    if (!latestVitals) return;
+
+    const tickColor = (window.SitreCharts && SitreCharts.tickColor) || '#5a6589';
+    const gridColor = (window.SitreCharts && SitreCharts.gridColor) || 'rgba(148, 163, 184, 0.22)';
+
+    function evalHrState(v) {
+        if (v == null) return 'ok';
+        return (v < 50 || v > 120) ? 'crit' : ((v < 60 || v > 100) ? 'warn' : 'ok');
+    }
+    function evalRrState(v) {
+        if (v == null) return 'ok';
+        return (v < 10 || v > 24) ? 'crit' : ((v < 12 || v > 20) ? 'warn' : 'ok');
+    }
+    function evalSpo2State(v) {
+        if (v == null) return 'ok';
+        return (v < 90) ? 'crit' : ((v < 95) ? 'warn' : 'ok');
+    }
+    function evalBpState(sys, dia) {
+        if ((sys != null && (sys < 90 || sys >= 180)) || (dia != null && dia >= 110)) return 'crit';
+        if ((sys != null && sys >= 140) || (dia != null && dia >= 90)) return 'warn';
+        return 'ok';
+    }
+    function evalTempState(v) {
+        if (v == null) return 'ok';
+        return (v >= 39.0 || v < 35.5) ? 'crit' : ((v >= 37.6 || v < 36.0) ? 'warn' : 'ok');
+    }
+    function evalAvpuState(c) {
+        return (c && c !== 'alert') ? 'crit' : 'ok';
+    }
+
+    const hrState = evalHrState(latestVitals.heart_rate);
+    const rrState = evalRrState(latestVitals.respiratory_rate);
+    const spo2State = evalSpo2State(latestVitals.spo2);
+    const bpState = evalBpState(latestVitals.systolic_bp, latestVitals.diastolic_bp);
+    const tempState = evalTempState(latestVitals.temperature);
+    const avpuState = evalAvpuState(latestVitals.consciousness);
+
+    function stateScore(st) {
+        if (st === 'ok') return 100;
+        if (st === 'warn') return 58;
+        return 24;
+    }
+
+    function stateLabel(st) {
+        if (st === 'ok') return 'Normal';
+        if (st === 'warn') return 'Alerta';
+        return 'Crítico';
+    }
+
+    function stateColor(st) {
+        if (st === 'ok') return '#2d6a4f';
+        if (st === 'warn') return '#9a7220';
+        return '#9e2a2b';
+    }
+
+    const states = [hrState, rrState, spo2State, bpState, tempState, avpuState];
+    const hasCrit = states.includes('crit');
+    const hasWarn = states.includes('warn');
+    const overallColor = hasCrit ? '#9e2a2b' : (hasWarn ? '#9a7220' : '#2d6a4f');
+    const overallFill = hasCrit
+        ? 'rgba(158, 42, 43, 0.18)'
+        : (hasWarn ? 'rgba(154, 114, 32, 0.18)' : 'rgba(45, 106, 79, 0.16)');
+
+    const radarMeta = [
+        {
+            real: latestVitals.heart_rate != null ? `${Math.round(latestVitals.heart_rate)} lpm` : '--',
+            normal: '60–100 lpm',
+            state: hrState
+        },
+        {
+            real: latestVitals.respiratory_rate != null ? `${Math.round(latestVitals.respiratory_rate)} rpm` : '--',
+            normal: '12–20 rpm',
+            state: rrState
+        },
+        {
+            real: latestVitals.spo2 != null ? `${Math.round(latestVitals.spo2)} %` : '--',
+            normal: '95–100 %',
+            state: spo2State
+        },
+        {
+            real: `${latestVitals.systolic_bp != null ? Math.round(latestVitals.systolic_bp) : '--'}/${latestVitals.diastolic_bp != null ? Math.round(latestVitals.diastolic_bp) : '--'} mmHg`,
+            normal: '90–139 / <90 mmHg',
+            state: bpState
+        },
+        {
+            real: latestVitals.temperature != null ? `${Number(latestVitals.temperature).toFixed(1)} °C` : '--',
+            normal: '36.0–37.5 °C',
+            state: tempState
+        },
+        {
+            real: latestVitals.consciousness_label_es || '--',
+            normal: 'Alerta',
+            state: avpuState
+        }
+    ];
+
+    const radarCtx = document.getElementById('caseVitalsRadarChart');
+    if (radarCtx) {
+        new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: ['Frec. Cardíaca', 'Frec. Resp.', 'Saturación O₂', 'Presión Art.', 'Temperatura', 'Conciencia'],
+                datasets: [
+                    {
+                        label: 'Rango Óptimo',
+                        data: [100, 100, 100, 100, 100, 100],
+                        borderColor: 'rgba(22, 163, 74, 0.55)',
+                        backgroundColor: 'rgba(22, 163, 74, 0.06)',
+                        borderDash: [5, 4],
+                        borderWidth: 1.5,
+                        pointRadius: 2
+                    },
+                    {
+                        label: 'Paciente Actual',
+                        data: states.map(stateScore),
+                        borderColor: overallColor,
+                        backgroundColor: overallFill,
+                        borderWidth: 2.5,
+                        pointBackgroundColor: states.map(stateColor),
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 4.5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        min: 0,
+                        max: 110,
+                        ticks: { display: false, stepSize: 25 },
+                        grid: { color: gridColor },
+                        angleLines: { color: gridColor },
+                        pointLabels: {
+                            color: '#14183b',
+                            font: { size: 11, weight: '700' }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label(ctx) {
+                                if (ctx.datasetIndex === 0) return 'Rango óptimo: 100%';
+                                const info = radarMeta[ctx.dataIndex];
+                                return `Actual: ${info.real} · ${stateLabel(info.state)} (Normal: ${info.normal})`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    const detailCtx = document.getElementById('caseVitalsDetailChart');
+    if (detailCtx) {
+        if (vitalsHistory.length >= 2) {
+            const labels = vitalsHistory.map(v => {
+                if (!v.measured_at) return '--:--';
+                const d = new Date(v.measured_at);
+                return Number.isNaN(d.getTime())
+                    ? String(v.measured_at).slice(11, 16)
+                    : d.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' });
+            });
+            new Chart(detailCtx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'FC (lpm)',
+                            data: vitalsHistory.map(v => v.heart_rate),
+                            borderColor: '#9e2a2b',
+                            backgroundColor: 'rgba(158, 42, 43, 0.10)',
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'SpO₂ (%)',
+                            data: vitalsHistory.map(v => v.spo2),
+                            borderColor: '#1f4e54',
+                            backgroundColor: 'rgba(31, 78, 84, 0.10)',
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'PA Sistólica (mmHg)',
+                            data: vitalsHistory.map(v => v.systolic_bp),
+                            borderColor: '#2c5270',
+                            backgroundColor: 'rgba(44, 82, 112, 0.08)',
+                            fill: false,
+                            tension: 0.35,
+                            pointRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { ticks: { color: tickColor }, grid: { display: false } },
+                        y: { beginAtZero: false, ticks: { color: tickColor }, grid: { color: gridColor } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        } else {
+            const items = [
+                {
+                    label: 'FC (lpm)',
+                    val: latestVitals.heart_rate,
+                    pct: latestVitals.heart_rate != null ? Math.min(130, Math.round((latestVitals.heart_rate / 100) * 100)) : 0,
+                    display: latestVitals.heart_rate != null ? `${Math.round(latestVitals.heart_rate)} lpm` : '--',
+                    normal: '60–100 lpm',
+                    state: hrState
+                },
+                {
+                    label: 'FR (rpm)',
+                    val: latestVitals.respiratory_rate,
+                    pct: latestVitals.respiratory_rate != null ? Math.min(130, Math.round((latestVitals.respiratory_rate / 20) * 100)) : 0,
+                    display: latestVitals.respiratory_rate != null ? `${Math.round(latestVitals.respiratory_rate)} rpm` : '--',
+                    normal: '12–20 rpm',
+                    state: rrState
+                },
+                {
+                    label: 'SpO₂ (%)',
+                    val: latestVitals.spo2,
+                    pct: latestVitals.spo2 != null ? Math.min(115, Math.round(latestVitals.spo2)) : 0,
+                    display: latestVitals.spo2 != null ? `${Math.round(latestVitals.spo2)} %` : '--',
+                    normal: '95–100 %',
+                    state: spo2State
+                },
+                {
+                    label: 'PA Sist. (mmHg)',
+                    val: latestVitals.systolic_bp,
+                    pct: latestVitals.systolic_bp != null ? Math.min(130, Math.round((latestVitals.systolic_bp / 120) * 100)) : 0,
+                    display: latestVitals.systolic_bp != null ? `${Math.round(latestVitals.systolic_bp)} mmHg` : '--',
+                    normal: '90–139 mmHg',
+                    state: bpState
+                },
+                {
+                    label: 'PA Diast. (mmHg)',
+                    val: latestVitals.diastolic_bp,
+                    pct: latestVitals.diastolic_bp != null ? Math.min(130, Math.round((latestVitals.diastolic_bp / 80) * 100)) : 0,
+                    display: latestVitals.diastolic_bp != null ? `${Math.round(latestVitals.diastolic_bp)} mmHg` : '--',
+                    normal: '<90 mmHg',
+                    state: bpState
+                },
+                {
+                    label: 'Temp (°C)',
+                    val: latestVitals.temperature,
+                    pct: latestVitals.temperature != null ? Math.min(130, Math.round((latestVitals.temperature / 37) * 100)) : 0,
+                    display: latestVitals.temperature != null ? `${Number(latestVitals.temperature).toFixed(1)} °C` : '--',
+                    normal: '36.0–37.5 °C',
+                    state: tempState
+                }
+            ];
+
+            const realVitalLabelsPlugin = {
+                id: 'realVitalLabels',
+                afterDatasetsDraw(chart) {
+                    const meta = chart.getDatasetMeta(0);
+                    if (!meta || !meta.data) return;
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    ctx.font = '700 11px Inter, system-ui, sans-serif';
+                    ctx.textBaseline = 'middle';
+                    meta.data.forEach((bar, idx) => {
+                        const text = items[idx].display;
+                        const maxX = chart.chartArea.right - 56;
+                        if (bar.x + 6 > maxX) {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.textAlign = 'right';
+                            ctx.fillText(text, bar.x - 6, bar.y);
+                        } else {
+                            ctx.fillStyle = '#14183b';
+                            ctx.textAlign = 'left';
+                            ctx.fillText(text, bar.x + 6, bar.y);
+                        }
+                    });
+                    ctx.restore();
+                }
+            };
+
+            new Chart(detailCtx, {
+                type: 'bar',
+                data: {
+                    labels: items.map(i => i.label),
+                    datasets: [{
+                        label: '% vs. Referencia',
+                        data: items.map(i => i.pct),
+                        backgroundColor: items.map(i => stateColor(i.state)),
+                        borderRadius: 7,
+                        barPercentage: 0.65
+                    }]
+                },
+                plugins: [realVitalLabelsPlugin],
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { right: 54 } },
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 135,
+                            ticks: { color: tickColor, callback: v => v + '%' },
+                            grid: { color: gridColor }
+                        },
+                        y: {
+                            ticks: { color: '#14183b', font: { size: 11, weight: '700' } },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        barValueLabels: { enabled: false },
+                        thresholdLine: { value: 100, color: '#15803d', label: 'Ref 100%' },
+                        tooltip: {
+                            callbacks: {
+                                label(ctx) {
+                                    const it = items[ctx.dataIndex];
+                                    return `${it.display} (${it.pct}% de ref. · Normal: ${it.normal})`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+});
+</script>
+{% endblock %}

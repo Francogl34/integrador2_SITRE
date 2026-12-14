@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block title %}Capacidad Hospitalaria - SITRE{% endblock %}
+
+{% block extra_css %}
+<style>
+.capacity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.area-metric-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-top: 4px solid var(--brand-primary);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.area-metric-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+.area-metric-card.saturated {
+    border-color: #b91c1c;
+    border-top: 4px solid #991b1b;
+    background-color: #fef2f2;
+}
+
+.metric-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.metric-header h3 {
+    font-size: 1.12rem;
+    color: var(--text-primary);
+    font-weight: 800;
+    margin: 0;
+}
+
+.occupancy-bar-bg {
+    width: 100%;
+    height: 14px;
+    background-color: var(--bg-subtle);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.occupancy-bar-fill {
+    height: 100%;
+    background: var(--brand-btn-gradient);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+.occupancy-bar-fill.saturated {
+    background-color: #991b1b;
+}
+
+.beds-subgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.bed-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 0.85rem;
+    text-align: center;
+    background-color: #ffffff;
+}
+
+.bed-free { border-color: #166534; background-color: #f0fdf4; color: #166534; }
+.bed-occupied { border-color: #7f1d1d; background-color: #fef2f2; color: #991b1b; }
+.bed-cleaning { border-color: #92400e; background-color: #fefce8; color: #92400e; }
+.bed-maintenance { border-color: #475569; background-color: #f8fafc; color: #334155; }
+.bed-reserved { border-color: #1e40af; background-color: #eff6ff; color: #1d4ed8; }
+
+.status-tag {
+    display: block;
+    font-weight: 800;
+    font-size: 0.75rem;
+    margin-top: 2px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+    <div>
+        <h2>Tablero de Capacidad y Recursos Hospitalarios en Tiempo Real</h2>
+        <p class="text-secondary">Monitoreo continuo de camas de emergencia, observacion, UTI y equipamiento biomedico.</p>
+    </div>
+    <div>
+        {% if can_edit %}
+            <span class="badge badge-status" style="background-color: #eff6ff; color: #1e40af; border-color: #bfdbfe;">MODO EDICION HABILITADO</span>
+        {% else %}
+            <span class="badge badge-status">MODO CONSULTA - SOLO LECTURA</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="routing-banner" style="margin-bottom: 18px;">
+    <div>
+        <strong>Infraestructura CSI Sarcobamba (Primer Nivel):</strong> 3 Cubículos de Urgencias 24h, Camas de Observación Transitoria y Móvil AMB-01 de Traslado.
+    </div>
+    <div>
+        <strong>Red de Referencia SUS:</strong> Hospital del Norte (2do Nivel) y Complejo Hospitalario Viedma (3er Nivel - UTI / Cirugía de Urgencia).
+    </div>
+</div>
+
+<div class="bento-2" style="margin-bottom: 18px;">
+    <div class="chart-card accent-emerald">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-emerald" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                </span>
+                <div>
+                    <h3>Camas por Área: Libres vs Ocupadas</h3>
+                    <p class="chart-subtitle">Disponibilidad actual de infraestructura</p>
+                </div>
+            </div>
+            <span class="chart-pill is-live">Infraestructura</span>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap compact">
+                <canvas id="capacityBedsChart" aria-label="Camas por area libres ocupadas y otros estados"></canvas>
+            </div>
+            <figcaption class="visually-hidden">Gráfico apilado de camas libres, ocupadas y en limpieza o mantenimiento por área.</figcaption>
+        </figure>
+    </div>
+
+    <div class="chart-card accent-indigo">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </span>
+                <div>
+                    <h3>Estado de Equipos Biomédicos</h3>
+                    <p class="chart-subtitle">Monitores, ventiladores e imagenología</p>
+                </div>
+            </div>
+            <span class="chart-pill">Inventario</span>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap compact">
+                <canvas id="capacityEquipmentChart" aria-label="Estado operativo de equipos biomedicos"></canvas>
+            </div>
+            <figcaption class="visually-hidden">Gráfico circular del estado operativo de los equipos biomédicos.</figcaption>
+        </figure>
+    </div>
+</div>
+
+<h3 style="margin-bottom: 12px; color: #0f172a;">Disponibilidad de Camas y Cubiculos</h3>
+<div class="capacity-grid">
+    {% for atype, data in summary.areas.items() %}
+        <div class="area-metric-card {% if data.is_saturated %}saturated{% endif %}">
+            <div class="metric-header">
+                <h3>{{ data.label_es }}</h3>
+                {% if data.is_saturated %}
+                    <span class="badge-exceeded">SATURACION CRITICA >= {{ data.saturation_threshold }}%</span>
+                {% endif %}
+            </div>
+
+            <p style="font-size: 0.95rem; margin-bottom: 6px;">
+                Ocupacion: <strong>{{ data.occupied }} de {{ data.total }}</strong> camas ({{ data.occupancy_percent }}%) |
+                Libres: <strong>{{ data.free }}</strong>
+            </p>
+
+            <div class="occupancy-bar-bg">
+                <div class="occupancy-bar-fill {% if data.is_saturated %}saturated{% endif %}" style="width: {{ data.occupancy_percent }}%;"></div>
+            </div>
+
+            <div class="beds-subgrid">
+                {% for bed in data['items'] %}
+                    <div class="bed-box bed-{{ bed.state }}">
+                        <strong>{{ bed.code }}</strong>
+                        <span class="status-tag">{{ bed.state_label_es|upper }}</span>
+
+                        {% if can_edit %}
+                            <form method="POST" action="{{ url_for('resources.change_area_state', area_id=bed.id) }}" style="margin-top: 6px;">
+                                <select name="state" onchange="this.form.submit()" style="font-size: 0.75rem; width: 100%; padding: 2px;">
+                                    {% for s in area_states %}
+                                        <option value="{{ s }}" {% if s == bed.state %}selected{% endif %}>{{ area_state_labels.get(s) }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+<h3 style="margin-top: 30px; margin-bottom: 12px; color: var(--primary-color);">Inventario y Estado de Equipos Biomedicos Criticos</h3>
+<div class="panel-card">
+    <div class="table-responsive table-scroll-box" tabindex="0" role="region" aria-label="Inventario y estado de equipos biomedicos">
+        <table class="table-cases">
+            <thead>
+                <tr>
+                    <th>Tipo de Equipo</th>
+                    <th>Codigo</th>
+                    <th>Ubicacion</th>
+                    <th>Estado Operativo</th>
+                    {% if can_edit %}<th>Cambiar Estado</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for eq_type, eq_data in summary.equipment.items() %}
+                    {% for item in eq_data['items'] %}
+                        <tr>
+                            <td><strong>{{ eq_data.label_es }}</strong></td>
+                            <td>{{ item.code }}</td>
+                            <td>{{ item.location_es }}</td>
+                            <td>
+                                <span class="badge {% if item.state == 'available' %}badge-status" style="background-color: #dcfce7; color: #166534;{% elif item.state == 'in_use' %}badge-status" style="background-color: #e0f2fe; color: #0369a1;{% elif item.state == 'out_of_service' %}badge-warning{% else %}badge-status{% endif %}">
+                                    {{ item.state_label_es|upper }}
+                                </span>
+                            </td>
+                            {% if can_edit %}
+                                <td>
+                                    <form method="POST" action="{{ url_for('resources.change_equipment_state', equipment_id=item.id) }}" style="display: flex; gap: 6px;">
+                                        <select name="state" style="font-size: 0.85rem; padding: 4px;">
+                                            {% for es in equipment_states %}
+                                                <option value="{{ es }}" {% if es == item.state %}selected{% endif %}>{{ equipment_state_labels.get(es) }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 8px; min-height: 28px;">Actualizar</button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    if (typeof Chart !== "undefined") {
+        const summary = {{ summary | tojson }};
+        const tickColor = (window.SitreCharts && SitreCharts.tickColor) || "#64748b";
+        const gridColor = (window.SitreCharts && SitreCharts.gridColor) || "rgba(148, 163, 184, 0.18)";
+
+        const bedsCtx = document.getElementById("capacityBedsChart");
+        if (bedsCtx) {
+            const areas = Object.values(summary.areas || {});
+            new Chart(bedsCtx, {
+                type: "bar",
+                data: {
+                    labels: areas.map(a => a.label_es),
+                    datasets: [
+                        {
+                            label: "Libres",
+                            data: areas.map(a => a.free || 0),
+                            backgroundColor: "#148058",
+                            borderRadius: 5
+                        },
+                        {
+                            label: "Ocupadas",
+                            data: areas.map(a => a.occupied || 0),
+                            backgroundColor: "#c81e1e",
+                            borderRadius: 5
+                        },
+                        {
+                            label: "Limpieza / Mant. / Res.",
+                            data: areas.map(a => Math.max(0, (a.total || 0) - (a.free || 0) - (a.occupied || 0))),
+                            backgroundColor: "#c28109",
+                            borderRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, ticks: { color: tickColor, font: { size: 10, weight: "600" } }, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, ticks: { color: tickColor, precision: 0 }, grid: { color: gridColor } }
+                    },
+                    plugins: { legend: { position: "bottom", labels: { color: tickColor, font: { size: 11, weight: "600" } } } }
+                }
+            });
+        }
+
+        const eqCtx = document.getElementById("capacityEquipmentChart");
+        if (eqCtx) {
+            const eqCounts = { available: 0, in_use: 0, maintenance: 0, out_of_service: 0 };
+            Object.values(summary.equipment || {}).forEach(group => {
+                (group.items || []).forEach(item => {
+                    if (Object.prototype.hasOwnProperty.call(eqCounts, item.state)) {
+                        eqCounts[item.state] += 1;
+                    }
+                });
+            });
+            const totalEq = Object.values(eqCounts).reduce((a, b) => a + b, 0);
+            new Chart(eqCtx, {
+                type: "doughnut",
+                data: {
+                    labels: ["Disponibles", "En Uso", "Mantenimiento", "Fuera de Servicio"],
+                    datasets: [{
+                        data: [eqCounts.available, eqCounts.in_use, eqCounts.maintenance, eqCounts.out_of_service],
+                        backgroundColor: ["#148058", "#0369a1", "#c28109", "#c81e1e"],
+                        borderWidth: 2,
+                        borderColor: window.SitreCharts ? SitreCharts.surfaceBorder : "#ffffff",
+                        borderRadius: 6,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "62%",
+                    plugins: {
+                        centerText: { value: totalEq, label: "Equipos" },
+                        legend: { position: "bottom", labels: { color: tickColor, font: { size: 11, weight: "600" } } }
+                    }
+                }
+            });
+        }
+    }
+
+    try {
+        const socket = io();
+        socket.on("resource_area_changed", function () {
+            window.location.reload();
+        });
+        socket.on("equipment_changed", function () {
+            window.location.reload();
+        });
+    } catch (e) {}
+});
+</script>
+{% endblock %}
+

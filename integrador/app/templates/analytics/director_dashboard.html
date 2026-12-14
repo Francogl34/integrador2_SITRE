@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Dirección - SITRE{% endblock %}
+
+{% block extra_css %}
+<style>
+    .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+        gap: 16px;
+        margin-bottom: 22px;
+    }
+
+    .kpi-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-top: 3px solid var(--brand-primary);
+        border-radius: 9px;
+        padding: 15px 17px;
+        box-shadow: var(--shadow-xs);
+    }
+
+    .kpi-card:nth-child(2) { border-top-color: var(--level-3-bg); }
+    .kpi-card:nth-child(3) { border-top-color: var(--level-4-bg); }
+    .kpi-card:nth-child(4) { border-top-color: var(--level-5-bg); }
+
+    .kpi-value {
+        font-size: clamp(1.55rem, 1.3rem + 0.85vw, 2.15rem);
+        font-weight: 900;
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+        margin: 4px 0 2px;
+    }
+
+    .kpi-label {
+        font-size: 0.84rem;
+        color: var(--text-primary);
+        font-weight: 700;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+    <div>
+        <h2>Panel de Dirección y Analítica de Emergencias</h2>
+        <p class="text-secondary">Indicadores visuales de desempeño clínico, tiempos de flujo y capacidad hospitalaria.</p>
+    </div>
+    <span class="chart-pill is-live">ALERTAS ACTIVAS: {{ metrics.active_alerts }}</span>
+</div>
+
+<div class="kpi-row">
+    <div class="kpi-card">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-indigo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span class="chart-pill">Total</span>
+        </div>
+        <div class="kpi-value">{{ metrics.total_cases }}</div>
+        <div class="kpi-label">Total Casos Registrados</div>
+        <small class="text-muted">Pacientes adultos sintéticos</small>
+    </div>
+
+    <div class="kpi-card">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <span class="chart-pill">Espera Inicial</span>
+        </div>
+        <div class="kpi-value">{{ metrics.avg_door_to_triage_minutes }} <span style="font-size: 0.95rem;">min</span></div>
+        <div class="kpi-label">Tiempo Puerta – Triaje</div>
+        <small class="text-muted">Promedio hasta clasificación</small>
+    </div>
+
+    <div class="kpi-card">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </span>
+            <span class="chart-pill">Atención</span>
+        </div>
+        <div class="kpi-value">{{ metrics.avg_triage_to_doctor_minutes }} <span style="font-size: 0.95rem;">min</span></div>
+        <div class="kpi-label">Tiempo Triaje – Médico</div>
+        <small class="text-muted">Promedio hasta atención médica</small>
+    </div>
+
+    <div class="kpi-card">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </span>
+            <span class="chart-pill">Validación</span>
+        </div>
+        <div class="kpi-value">{{ metrics.override_rate_percent }}%</div>
+        <div class="kpi-label">Tasa Corrección Humana</div>
+        <small class="text-muted">{{ metrics.overridden_count }} de {{ metrics.total_assessments }} evaluaciones</small>
+    </div>
+</div>
+
+<div class="bento-2" style="margin-bottom: 18px;">
+    <div class="chart-card accent-indigo">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-indigo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                </span>
+                <div>
+                    <h3>Distribución por Nivel de Triaje (1–5)</h3>
+                    <p class="chart-subtitle">Proporción de pacientes por gravedad</p>
+                </div>
+            </div>
+            <span class="chart-pill">Manchester</span>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap">
+                <canvas id="directorLevelsChart" aria-label="Distribucion de casos por nivel de triaje"></canvas>
+            </div>
+            <figcaption class="visually-hidden">Gráfico circular de pacientes por nivel Manchester del 1 al 5.</figcaption>
+        </figure>
+    </div>
+
+    <div class="chart-card accent-emerald">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-emerald" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                </span>
+                <div>
+                    <h3>Ocupación por Área Hospitalaria (%)</h3>
+                    <p class="chart-subtitle">Porcentaje ocupado frente al umbral (85%)</p>
+                </div>
+            </div>
+            <span class="chart-pill">Recursos</span>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap">
+                <canvas id="directorCapacityChart" aria-label="Ocupacion porcentual por area hospitalaria"></canvas>
+            </div>
+            <figcaption class="visually-hidden">Gráfico de barras horizontales con ocupación de áreas hospitalarias.</figcaption>
+        </figure>
+    </div>
+
+    <div class="chart-card accent-amber">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <div>
+                    <h3>Tiempos Promedio de Flujo (min)</h3>
+                    <p class="chart-subtitle">Puerta–Triaje vs. Triaje–Médico</p>
+                </div>
+            </div>
+            <span class="chart-pill">Eficiencia</span>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap">
+                <canvas id="directorTimesChart" aria-label="Tiempos promedio puerta triaje y triaje medico"></canvas>
+            </div>
+            <figcaption class="visually-hidden">Gráfico de barras comparando minutos promedio de espera.</figcaption>
+        </figure>
+    </div>
+
+    <div class="chart-card accent-violet">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-violet" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                </span>
+                <div>
+                    <h3>Validación Clínica del Triaje</h3>
+                    <p class="chart-subtitle">Evaluaciones confirmadas vs. corregidas</p>
+                </div>
+            </div>
+            <span class="chart-pill">IA vs Humano</span>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap">
+                <canvas id="directorOverrideChart" aria-label="Validacion clinica confirmados frente a corregidos"></canvas>
+            </div>
+            <figcaption class="visually-hidden">Gráfico circular de concordancia entre sugerencia de IA y validación humana.</figcaption>
+        </figure>
+    </div>
+</div>
+
+<div class="panel-card">
+    <h3>Resumen Numérico de Capacidad de Salas</h3>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Estado general de capacidad de salas">
+        <table class="table-vitals" style="margin-top: 8px;">
+            <thead>
+                <tr>
+                    <th>Área Hospitalaria</th>
+                    <th>Ocupación</th>
+                    <th>Porcentaje</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for atype, data in metrics.capacity.areas.items() %}
+                <tr>
+                    <td><strong>{{ data.label_es }}</strong></td>
+                    <td>{{ data.occupied }}/{{ data.total }}</td>
+                    <td>{{ data.occupancy_percent }}%</td>
+                    <td>
+                        {% if data.is_saturated %}
+                        <span class="badge-exceeded">SATURADO</span>
+                        {% else %}
+                        <span class="badge badge-status">NORMAL</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+
+    const metrics = {{ metrics | tojson }};
+    const tickColor = (window.SitreCharts && SitreCharts.tickColor) || '#64748b';
+    const gridColor = (window.SitreCharts && SitreCharts.gridColor) || 'rgba(148, 163, 184, 0.18)';
+
+    const lvlCtx = document.getElementById('directorLevelsChart');
+    if (lvlCtx) {
+        const lc = metrics.level_counts || {};
+        new Chart(lvlCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Nivel 1 - Resucitación', 'Nivel 2 - Emergencia', 'Nivel 3 - Urgencia', 'Nivel 4 - Menor', 'Nivel 5 - No Urgente'],
+                datasets: [{
+                    data: [lc['1'] ?? lc[1] ?? 0, lc['2'] ?? lc[2] ?? 0, lc['3'] ?? lc[3] ?? 0, lc['4'] ?? lc[4] ?? 0, lc['5'] ?? lc[5] ?? 0],
+                    backgroundColor: ['#c81e1e', '#d45617', '#c28109', '#148058', '#1d5fa3'],
+                    borderWidth: 2,
+                    borderColor: window.SitreCharts ? SitreCharts.surfaceBorder : '#ffffff',
+                    borderRadius: 6,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    centerText: { value: metrics.total_cases || 0, label: 'Pacientes' },
+                    legend: { position: 'bottom', labels: { color: tickColor, font: { size: 11, weight: '600' } } }
+                }
+            }
+        });
+    }
+
+    const capCtx = document.getElementById('directorCapacityChart');
+    if (capCtx) {
+        const areas = Object.values((metrics.capacity && metrics.capacity.areas) || {});
+        new Chart(capCtx, {
+            type: 'bar',
+            data: {
+                labels: areas.map(a => a.label_es),
+                datasets: [{
+                    label: 'Ocupación (%)',
+                    data: areas.map(a => a.occupancy_percent),
+                    backgroundColor: areas.map(a => a.is_saturated ? '#c81e1e' : (a.occupancy_percent >= 60 ? '#c28109' : '#148058')),
+                    borderRadius: 8,
+                    barPercentage: 0.68
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { min: 0, max: 100, ticks: { color: tickColor, callback: v => v + '%' }, grid: { color: gridColor } },
+                    y: { ticks: { color: tickColor, font: { size: 11, weight: '600' } }, grid: { display: false } }
+                },
+                plugins: {
+                    legend: { display: false },
+                    barValueLabels: { suffix: '%' },
+                    thresholdLine: { value: 85, label: 'Umbral 85%', color: '#c81e1e' }
+                }
+            }
+        });
+    }
+
+    const timesCtx = document.getElementById('directorTimesChart');
+    if (timesCtx) {
+        new Chart(timesCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Puerta – Triaje', 'Triaje – Médico'],
+                datasets: [{
+                    label: 'Minutos promedio',
+                    data: [metrics.avg_door_to_triage_minutes || 0, metrics.avg_triage_to_doctor_minutes || 0],
+                    backgroundColor: ctx => {
+                        if (!window.SitreCharts) return ctx.dataIndex === 0 ? '#0369a1' : '#0f766e';
+                        return ctx.dataIndex === 0
+                            ? SitreCharts.verticalGradient(ctx, '#0369a1', 'rgba(3, 105, 161, 0.62)')
+                            : SitreCharts.verticalGradient(ctx, '#0f766e', 'rgba(15, 118, 110, 0.62)');
+                    },
+                    borderRadius: 10,
+                    barPercentage: 0.52
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 20 } },
+                scales: {
+                    x: { ticks: { color: tickColor, font: { weight: '600' } }, grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { color: tickColor, callback: v => v + ' min' }, grid: { color: gridColor } }
+                },
+                plugins: {
+                    legend: { display: false },
+                    barValueLabels: { suffix: ' min' }
+                }
+            }
+        });
+    }
+
+    const ovCtx = document.getElementById('directorOverrideChart');
+    if (ovCtx) {
+        const totalA = metrics.total_assessments || 0;
+        const overridden = metrics.overridden_count || 0;
+        const confirmed = Math.max(0, totalA - overridden);
+        new Chart(ovCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Confirmados sin cambio', 'Corregidos por profesional'],
+                datasets: [{
+                    data: [confirmed, overridden],
+                    backgroundColor: ['#148058', '#c28109'],
+                    borderWidth: 2,
+                    borderColor: window.SitreCharts ? SitreCharts.surfaceBorder : '#ffffff',
+                    borderRadius: 6,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    centerText: { value: (metrics.override_rate_percent ?? 0) + '%', label: 'Corrección' },
+                    legend: { position: 'bottom', labels: { color: tickColor, font: { size: 11, weight: '600' } } }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

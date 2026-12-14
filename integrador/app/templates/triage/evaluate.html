@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluación de Triaje - Caso {{ case.case_number }} - SITRE{% endblock %}
+
+{% block extra_css %}
+<style>
+.news2-score-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.news2-pts-0 { background: rgba(21, 128, 61, 0.14); color: #15803d; }
+.news2-pts-1 { background: rgba(202, 138, 4, 0.18); color: #a16207; }
+.news2-pts-2 { background: rgba(194, 65, 12, 0.18); color: #c2410c; }
+.news2-pts-3 { background: rgba(185, 28, 28, 0.18); color: #b91c1c; }
+
+.layer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    color: var(--brand-primary);
+    border: 1px solid var(--border-color);
+    margin-bottom: 8px;
+}
+
+.safety-guardrail-box {
+    margin-top: 10px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    background: var(--bg-subtle);
+    border-left: 4px solid #0d7377;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.level-radio-option {
+    justify-content: space-between;
+}
+
+.level-radio-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.level-radio-time {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.level-radio-option:has(input:checked) {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.22);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set target_times = {1: '0 min', 2: '≤ 10 min', 3: '≤ 60 min', 4: '≤ 120 min', 5: '≤ 240 min'} %}
+<div class="case-detail-container">
+    <div class="case-header-card case-header-level-{{ suggestion.suggested_level }}">
+        <div class="case-title-row">
+            <div>
+                <h2>Evaluación de Triaje: <span class="mono-num">{{ case.case_number }}</span></h2>
+                <p class="patient-headline">
+                    <strong>Paciente:</strong> {{ case.patient.get_full_name() }} ·
+                    <strong>Edad:</strong> <span class="mono-num">{{ case.patient.age }}</span> años ·
+                    <strong>Género:</strong> {{ case.patient.gender }}
+                </p>
+            </div>
+            <div>
+                <span class="badge badge-status">TRIAJE EN PROCESO · MOTOR 3 CAPAS</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="triage-suggestion-banner level-banner-{{ suggestion.suggested_level }}">
+        <div class="banner-content">
+            <span class="banner-subtitle">Nivel sugerido por el motor clínico (Requiere validación profesional)</span>
+            <h1 class="banner-title">{{ level_labels.get(suggestion.suggested_level) }}</h1>
+            <p class="banner-target">Tiempo objetivo máximo de atención: <strong class="mono-num">{{ suggestion.target_time_minutes }} minutos</strong></p>
+        </div>
+    </div>
+
+    <div class="case-grid">
+        <div class="grid-col">
+            <div class="panel-card panel-accent-rose">
+                <span class="layer-badge">Capa 1 · Seguridad Vital</span>
+                <h3>Reglas de Riesgo Vital Inmediato</h3>
+                <p style="margin-top: 8px;"><strong>Nivel resultante:</strong> <span class="triage-badge triage-level-{{ suggestion.rules_level }}">Nivel {{ suggestion.rules_level }}</span></p>
+                <p class="text-secondary" style="margin-top: 8px; font-size: 0.9rem;">{{ suggestion.rules_reason }}</p>
+            </div>
+
+            <div class="panel-card panel-accent-amber">
+                <span class="layer-badge">Capa 2 · Alerta Temprana</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <h3>Escala Clínica NEWS2</h3>
+                    <span class="triage-badge triage-level-{{ suggestion.news2_level }}">NEWS2: <span class="mono-num">{{ suggestion.news2_score }} pts</span> (Nivel {{ suggestion.news2_level }})</span>
+                </div>
+
+                <table class="table-vitals" style="margin-top: 12px;">
+                    <tbody>
+                        {% for label, key in [
+                            ('Frecuencia Respiratoria', 'respiratory_rate'),
+                            ('Saturación SpO2', 'spo2'),
+                            ('Oxígeno Suplementario', 'oxygen'),
+                            ('Presión Arterial Sistólica', 'systolic_bp'),
+                            ('Frecuencia Cardíaca', 'heart_rate'),
+                            ('Nivel de Conciencia (AVPU)', 'consciousness'),
+                            ('Temperatura Corporal', 'temperature')
+                        ] %}
+                        {% set pts = suggestion.news2_breakdown.get(key, 0) %}
+                        <tr>
+                            <th>{{ label }}</th>
+                            <td style="text-align: right;">
+                                <span class="news2-score-pill news2-pts-{{ 3 if pts >= 3 else pts }}">{{ pts }} pts</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel-card panel-accent-indigo">
+                <span class="layer-badge">Capa 3 · Soporte Predictivo IA</span>
+                <h3>Modelo Gradient Boosting</h3>
+                <p style="margin-top: 8px;"><strong>Predicción del Modelo:</strong> <span class="triage-badge triage-level-{{ suggestion.safe_ml_level }}">Nivel {{ suggestion.safe_ml_level }}</span></p>
+                <div class="safety-guardrail-box">
+                    <strong>Garantía clínica de no degradación:</strong> Versión <span class="mono-num">{{ suggestion.ml_version }}</span>. El modelo predictivo únicamente puede elevar la prioridad cuando detecta riesgo oculto; nunca rebaja la urgencia establecida por Capa 1 o NEWS2.
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-col">
+            <div class="panel-card panel-accent-teal">
+                <span class="layer-badge">Validación Humana Obligatoria</span>
+                <h3>Confirmación Profesional del Nivel de Triaje</h3>
+                <p class="text-secondary" style="margin: 8px 0 16px; font-size: 0.9rem;">
+                    Valide el nivel Manchester sugerido o seleccione un nivel distinto. Toda modificación humana queda auditada y requiere justificativo clínico.
+                </p>
+
+                <form method="POST" action="{{ url_for('triage.evaluate_case', case_id=case.id) }}">
+                    <div class="level-radio-group">
+                        {% for lvl in [1, 2, 3, 4, 5] %}
+                            <label class="level-radio-option level-option-{{ lvl }}">
+                                <div class="level-radio-left">
+                                    <input type="radio" name="final_level" value="{{ lvl }}" {% if lvl == suggestion.suggested_level %}checked{% endif %} onchange="checkOverride({{ suggestion.suggested_level }}, this.value)">
+                                    <div class="option-details">
+                                        <strong>Nivel {{ lvl }}</strong> · {{ level_labels.get(lvl) }}
+                                    </div>
+                                </div>
+                                <span class="level-radio-time">{{ target_times.get(lvl) }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+
+                    <div id="override_container" class="form-group" style="margin-top: 16px; display: none;">
+                        <label for="override_reason"><strong>Motivo Clínico Obligatorio de Corrección:</strong></label>
+                        <textarea id="override_reason" name="override_reason" rows="3" class="form-control" placeholder="Indique las razones médicas por las cuales se modifica el nivel sugerido..."></textarea>
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary btn-large btn-block">Confirmar y Asignar Triaje</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function checkOverride(suggested, selected) {
+    const container = document.getElementById('override_container');
+    const textarea = document.getElementById('override_reason');
+    if (parseInt(suggested) !== parseInt(selected)) {
+        container.style.display = 'block';
+        textarea.required = true;
+    } else {
+        container.style.display = 'none';
+        textarea.required = false;
+        textarea.value = '';
+    }
+}
+</script>
+{% endblock %}

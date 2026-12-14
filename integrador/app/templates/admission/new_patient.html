@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva Admisión - SITRE CSI Sarcobamba{% endblock %}
+
+{% block extra_css %}
+<style>
+.admission-vision-box {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    padding: 15px 16px;
+    margin-bottom: 18px;
+}
+
+.admission-vision-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.admission-vision-actions {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.admission-preview-wrap {
+    margin-top: 12px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.admission-preview-frame {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    height: 260px;
+    background: #1e1e1e;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+}
+
+#adm-video, #adm-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bento-2-1">
+    <div class="panel-card panel-accent-indigo">
+        <div class="panel-header">
+            <div>
+                <h2>Nueva Admisión de Emergencia</h2>
+                <p class="text-secondary" style="margin: 3px 0 0 0; font-size: 0.87rem;">
+                    Atención prioritaria bajo Ley 1152 SUS · Clasificación directa y alerta inmediata al especialista.
+                </p>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('admission.new_admission') }}" class="admission-form">
+            <input type="hidden" id="photo_base64" name="photo_base64" value="">
+
+            <div class="form-check-group">
+                <input type="checkbox" id="is_anonymous" name="is_anonymous" value="true" onchange="toggleAnonymous(this.checked)">
+                <div>
+                    <label for="is_anonymous" style="margin: 0; cursor: pointer;"><strong>Paciente No Identificado (NN / Emergencia Inmediata)</strong></label>
+                    <small style="display: block; color: var(--text-muted);">Permite ingreso directo sin demora administrativa.</small>
+                </div>
+            </div>
+
+            <div id="identified_fields">
+                <div class="form-row">
+                    <div class="form-group col-half">
+                        <label for="national_id">Carnet de Identidad (CI)</label>
+                        <input type="text" id="national_id" name="national_id" class="form-control" placeholder="Ej. 6849201 CB">
+                    </div>
+                    <div class="form-group col-half">
+                        <label for="gender">Género</label>
+                        <select id="gender" name="gender" class="form-control" required>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col-half">
+                        <label for="first_name">Nombres</label>
+                        <input type="text" id="first_name" name="first_name" class="form-control" placeholder="Nombres del paciente">
+                    </div>
+                    <div class="form-group col-half">
+                        <label for="last_name">Apellidos</label>
+                        <input type="text" id="last_name" name="last_name" class="form-control" placeholder="Apellidos del paciente">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col-half">
+                        <label for="soaps_code">Ficha SOAPS (Opcional)</label>
+                        <input type="text" id="soaps_code" name="soaps_code" class="form-control" placeholder="Autogenerado si se omite">
+                    </div>
+                    <div class="form-group col-half">
+                        <label for="sus_code">Código SUS (Opcional)</label>
+                        <input type="text" id="sus_code" name="sus_code" class="form-control" placeholder="Ej. SUS-CBBA o Ley 1152">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="otb_origin">OTB de Procedencia (Distrito 3)</label>
+                    <select id="otb_origin" name="otb_origin" class="form-control">
+                        <option value="OTB Sarcobamba">OTB Sarcobamba</option>
+                        <option value="OTB Condebamba">OTB Condebamba</option>
+                        <option value="OTB Queru Queru">OTB Queru Queru</option>
+                        <option value="OTB Temporal">OTB Temporal</option>
+                        <option value="OTB Mayorazgo">OTB Mayorazgo</option>
+                        <option value="OTB Cala Cala">OTB Cala Cala</option>
+                        <option value="OTB Cona Cona">OTB Cona Cona</option>
+                        <option value="OTB Villa Busch">OTB Villa Busch</option>
+                        <option value="OTB Sarco Central">OTB Sarco Central</option>
+                        <option value="Otra Zona / Distrito">Otra Zona / Distrito</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group col-half">
+                    <label for="age">Edad en Años (Adultos ≥ 18)</label>
+                    <input type="number" id="age" name="age" class="form-control" min="18" max="120" required value="38">
+                </div>
+
+                <div class="form-group col-half">
+                    <label for="consultation_reason">Motivo de Consulta</label>
+                    <select id="consultation_reason" name="consultation_reason" class="form-control">
+                        <option value="Caida / Golpe / Sospecha de Fractura o Esguince (Traumatologia)">Caída / Golpe / Sospecha de Fractura (Traumatología)</option>
+                        <option value="Infeccion Respiratoria Aguda (IRA) / Disnea / Neumonia">Infección Respiratoria Aguda (IRA) / Disnea</option>
+                        <option value="Gastroenteritis Aguda / Deshidratacion / Diarrea">Gastroenteritis Aguda / Deshidratación</option>
+                        <option value="Quemadura Termica / Curacion y Manejo de Flictenas">Quemadura Térmica / Flictenas</option>
+                        <option value="Mordedura Canina / Curacion y Sutura (Sospecha Rabia)">Mordedura / Herida / Sutura</option>
+                        <option value="Traumatismo Craneoencefalico / Herida en Cabeza / Sutura">Traumatismo Craneoencefálico / Herida en Cabeza</option>
+                        <option value="Crisis Hipertensiva / Sospecha Cardiovascular">Crisis Hipertensiva / Cardiovascular</option>
+                        <option value="Dolor Abdominal Agudo / Sospecha Quirurgica (Referencia)">Dolor Abdominal Agudo</option>
+                        <option value="Urgencia Ginecologica / Obstetrica">Urgencia Ginecológica / Obstétrica</option>
+                        <option value="Otro motivo de urgencia">Otro motivo de urgencia</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Triaje Directo por Foto o Cámara con solo los 2 botones necesarios -->
+            <div class="admission-vision-box">
+                <div class="admission-vision-head">
+                    <div>
+                        <strong style="font-size: 0.88rem; color: var(--text-primary);">Detección Directa por Foto o Cámara IA (Opcional)</strong>
+                        <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 2px 0 0 0;">
+                            Si adjunta o captura una foto, el sistema asigna directamente el nivel de triaje y alerta al especialista al registrar.
+                        </p>
+                    </div>
+                    <span id="adm-photo-badge" class="chart-pill">Sin foto</span>
+                </div>
+
+                <div class="admission-vision-actions">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('adm-file-input').click()">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        Cargar foto
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btn-adm-camera" onclick="toggleAdmissionCamera()">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        Usar cámara
+                    </button>
+                    <button type="button" class="btn btn-teal" id="btn-adm-snap" style="display: none;" onclick="snapAdmissionCamera()">
+                        Capturar foto
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btn-adm-clear" style="display: none;" onclick="clearAdmissionPhoto()">
+                        Quitar
+                    </button>
+                </div>
+
+                <input type="file" id="adm-file-input" accept="image/*" style="display: none;" onchange="loadAdmissionFile(this)">
+
+                <div class="admission-preview-wrap" id="adm-preview-wrap">
+                    <div class="admission-preview-frame">
+                        <video id="adm-video" autoplay playsinline muted style="display: none;"></video>
+                        <canvas id="adm-canvas" width="480" height="360" style="display: none;"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="consultation_reason_detail">Observación breve (Opcional)</label>
+                <input type="text" id="consultation_reason_detail" name="consultation_reason_detail" class="form-control" placeholder="Ej. Caída en domicilio, quemadura en antebrazo, dolor intenso...">
+            </div>
+
+            <div class="form-actions" style="margin-top: 18px;">
+                <button type="submit" class="btn btn-primary btn-large btn-block">Registrar Admisión</button>
+            </div>
+        </form>
+    </div>
+
+    <aside class="sticky-side-col" aria-label="Referencia rápida Manchester">
+        <div class="panel-card panel-accent-teal">
+            <h3 style="font-size: 0.98rem; margin-bottom: 10px;">Escala de Prioridad Manchester</h3>
+            <div style="display: grid; gap: 7px;">
+                <div class="triage-ref-row triage-ref-1">
+                    <span>Nivel 1 · Resucitación</span>
+                    <span class="mono-num">0 min</span>
+                </div>
+                <div class="triage-ref-row triage-ref-2">
+                    <span>Nivel 2 · Emergencia</span>
+                    <span class="mono-num">≤ 10 min</span>
+                </div>
+                <div class="triage-ref-row triage-ref-3">
+                    <span>Nivel 3 · Urgencia</span>
+                    <span class="mono-num">≤ 60 min</span>
+                </div>
+                <div class="triage-ref-row triage-ref-4">
+                    <span>Nivel 4 · Urgencia Menor</span>
+                    <span class="mono-num">≤ 120 min</span>
+                </div>
+                <div class="triage-ref-row triage-ref-5">
+                    <span>Nivel 5 · No Urgente</span>
+                    <span class="mono-num">≤ 240 min</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>
+let admStream = null;
+
+function toggleAnonymous(isAnon) {
+    const identified = document.getElementById('identified_fields');
+    ['national_id', 'first_name', 'last_name', 'soaps_code', 'sus_code'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = isAnon;
+    });
+    identified.style.opacity = isAnon ? '0.5' : '1.0';
+}
+
+function stopAdmStream() {
+    if (admStream) {
+        admStream.getTracks().forEach(t => t.stop());
+        admStream = null;
+    }
+    const v = document.getElementById('adm-video');
+    if (v) v.style.display = 'none';
+    document.getElementById('btn-adm-snap').style.display = 'none';
+}
+
+function drawContainOnAdmCanvas(source, sw, sh) {
+    const canvas = document.getElementById('adm-canvas');
+    const ctx = canvas.getContext('2d');
+    const cw = canvas.width, ch = canvas.height;
+    ctx.fillStyle = '#1e1e1e';
+    ctx.fillRect(0, 0, cw, ch);
+    const scale = Math.min(cw / sw, ch / sh);
+    const dw = Math.round(sw * scale), dh = Math.round(sh * scale);
+    ctx.drawImage(source, Math.round((cw - dw) / 2), Math.round((ch - dh) / 2), dw, dh);
+    canvas.style.display = 'block';
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    document.getElementById('photo_base64').value = dataUrl;
+    document.getElementById('adm-preview-wrap').style.display = 'flex';
+    document.getElementById('btn-adm-clear').style.display = 'inline-flex';
+    const badge = document.getElementById('adm-photo-badge');
+    badge.textContent = 'Foto lista para triaje IA';
+    badge.classList.add('is-live');
+}
+
+function loadAdmissionFile(inputEl) {
+    if (!inputEl.files || !inputEl.files[0]) return;
+    const file = inputEl.files[0];
+    stopAdmStream();
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+            drawContainOnAdmCanvas(img, img.naturalWidth || 480, img.naturalHeight || 360);
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    inputEl.value = '';
+}
+
+async function toggleAdmissionCamera() {
+    if (admStream) {
+        stopAdmStream();
+        return;
+    }
+    try {
+        admStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 480, facingMode: { ideal: "environment" } },
+            audio: false
+        });
+        const v = document.getElementById('adm-video');
+        v.srcObject = admStream;
+        v.style.display = 'block';
+        document.getElementById('adm-canvas').style.display = 'none';
+        document.getElementById('adm-preview-wrap').style.display = 'flex';
+        document.getElementById('btn-adm-snap').style.display = 'inline-flex';
+    } catch (e) {
+        alert('No se detectó cámara web activa en este equipo. Utilice el botón Cargar foto.');
+    }
+}
+
+function snapAdmissionCamera() {
+    const v = document.getElementById('adm-video');
+    if (!v || !v.videoWidth) return;
+    drawContainOnAdmCanvas(v, v.videoWidth, v.videoHeight);
+    stopAdmStream();
+}
+
+function clearAdmissionPhoto() {
+    stopAdmStream();
+    document.getElementById('photo_base64').value = '';
+    const canvas = document.getElementById('adm-canvas');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    canvas.style.display = 'none';
+    document.getElementById('adm-preview-wrap').style.display = 'none';
+    document.getElementById('btn-adm-clear').style.display = 'none';
+    const badge = document.getElementById('adm-photo-badge');
+    badge.textContent = 'Sin foto';
+    badge.classList.remove('is-live');
+}
+</script>
+{% endblock %}

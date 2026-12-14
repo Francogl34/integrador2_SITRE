@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Casos de Emergencia - SITRE{% endblock %}
+
+{% block content %}
+<div class="panel-card panel-accent-indigo">
+    <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
+        <div>
+            <h2>Casos en Sala de Emergencias</h2>
+            <p class="text-secondary" style="margin: 4px 0 0 0; font-size: 0.86rem;">
+                Vista codificada por color según la escala de gravedad Manchester (SITRE · CSI Sarcobamba).
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <input type="text" id="caseSearchInput" onkeyup="filterCases()" class="form-control" placeholder="Buscar por caso o nombre..." style="min-width: 240px; padding: 6px 12px; font-size: 0.9rem;">
+            {% if current_user.role in ['nurse', 'admin'] %}
+            <a href="{{ url_for('admission.new_admission') }}" class="btn btn-amber">+ Nueva Admisión</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% set cnt_total = cases|length %}
+    {% set cnt_l1 = cases|selectattr('current_level', 'equalto', 1)|list|length %}
+    {% set cnt_l2 = cases|selectattr('current_level', 'equalto', 2)|list|length %}
+    {% set cnt_l3 = cases|selectattr('current_level', 'equalto', 3)|list|length %}
+    {% set cnt_l4 = cases|selectattr('current_level', 'equalto', 4)|list|length %}
+    {% set cnt_l5 = cases|selectattr('current_level', 'equalto', 5)|list|length %}
+    {% set cnt_none = cases|rejectattr('current_level')|list|length %}
+
+    <div class="triage-filter-strip" role="group" aria-label="Filtrar casos por nivel de triaje">
+        <button type="button" class="triage-filter-chip chip-all is-active" onclick="setLevelFilter('all', this)">
+            Todos <span class="chip-count">{{ cnt_total }}</span>
+        </button>
+        <button type="button" class="triage-filter-chip chip-1" onclick="setLevelFilter('1', this)">
+            Nivel 1 <span class="chip-count">{{ cnt_l1 }}</span>
+        </button>
+        <button type="button" class="triage-filter-chip chip-2" onclick="setLevelFilter('2', this)">
+            Nivel 2 <span class="chip-count">{{ cnt_l2 }}</span>
+        </button>
+        <button type="button" class="triage-filter-chip chip-3" onclick="setLevelFilter('3', this)">
+            Nivel 3 <span class="chip-count">{{ cnt_l3 }}</span>
+        </button>
+        <button type="button" class="triage-filter-chip chip-4" onclick="setLevelFilter('4', this)">
+            Nivel 4 <span class="chip-count">{{ cnt_l4 }}</span>
+        </button>
+        <button type="button" class="triage-filter-chip chip-5" onclick="setLevelFilter('5', this)">
+            Nivel 5 <span class="chip-count">{{ cnt_l5 }}</span>
+        </button>
+        <button type="button" class="triage-filter-chip chip-none" onclick="setLevelFilter('0', this)">
+            Sin Triaje <span class="chip-count">{{ cnt_none }}</span>
+        </button>
+    </div>
+
+    <div class="table-responsive table-scroll-box">
+        <table class="table-cases" id="casesTable">
+            <thead>
+                <tr>
+                    <th>Número de Caso</th>
+                    <th>Paciente</th>
+                    <th>Edad</th>
+                    <th>Triaje</th>
+                    <th>Especialidad / Área</th>
+                    <th>Estado</th>
+                    <th>Llegada</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for case in cases %}
+                    <tr class="case-row triage-row-{{ case.current_level or 'none' }}" data-level="{{ case.current_level or 0 }}">
+                        <td class="case-col-num"><strong>{{ case.case_number }}</strong></td>
+                        <td class="case-col-name">{{ case.patient.get_full_name() }}</td>
+                        <td>{{ case.patient.age }} años</td>
+                        <td>
+                            <span class="triage-badge triage-level-{{ case.current_level or 'none' }}">
+                                <span class="triage-dot" aria-hidden="true"></span>
+                                {{ case.triage_label_es }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="font-weight: 700; font-size: 0.83rem; color: var(--text-primary);">{{ case.assigned_specialty or 'Urgencias Generales' }}</div>
+                            <div style="font-size: 0.76rem; color: var(--text-muted);">{{ case.destination_area_code or '--' }} · {{ case.assigned_doctor_name or 'Pendiente' }}</div>
+                        </td>
+                        <td>
+                            <span class="status-pill status-{{ case.status }}">{{ case.status_label_es }}</span>
+                        </td>
+                        <td>{{ case.arrived_at.strftime('%H:%M:%S') if case.arrived_at else '--' }}</td>
+                        <td>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <a href="{{ url_for('admission.case_detail', case_id=case.id) }}" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem; min-height: 30px;">Ver Detalle</a>
+                                {% if current_user.role in ['nurse', 'admin'] %}
+                                <a href="{{ url_for('triage.evaluate_case', case_id=case.id) }}" class="btn btn-teal" style="padding: 4px 10px; font-size: 0.8rem; min-height: 30px;">Triaje</a>
+                                {% endif %}
+                                {% if current_user.role in ['doctor', 'admin'] %}
+                                <a href="{{ url_for('doctor.clinical_view', case_id=case.id) }}" class="btn btn-violet" style="padding: 4px 10px; font-size: 0.8rem; min-height: 30px;">Clínica</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center">No hay casos registrados actualmente.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+let activeLevelFilter = 'all';
+
+function setLevelFilter(level, btnEl) {
+    activeLevelFilter = level;
+    document.querySelectorAll('.triage-filter-chip').forEach(chip => chip.classList.remove('is-active'));
+    if (btnEl) btnEl.classList.add('is-active');
+    filterCases();
+}
+
+function filterCases() {
+    const input = document.getElementById('caseSearchInput');
+    const filter = (input ? input.value : '').toLowerCase();
+    const rows = document.querySelectorAll('#casesTable tbody tr.case-row');
+
+    rows.forEach(row => {
+        const num = row.querySelector('.case-col-num').textContent.toLowerCase();
+        const name = row.querySelector('.case-col-name').textContent.toLowerCase();
+        const rowLevel = row.dataset.level || '0';
+        const matchesText = num.includes(filter) || name.includes(filter);
+        const matchesLevel = activeLevelFilter === 'all' || rowLevel === activeLevelFilter;
+        row.style.display = (matchesText && matchesLevel) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

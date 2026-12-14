@@ -1,0 +1,806 @@
+{% extends "base.html" %}
+
+{% block title %}SITRE | Centro de Salud Integral Sarcobamba (Red 1 - Cercado){% endblock %}
+
+{% block extra_css %}
+<style>
+.portal-command-bar {
+    background: var(--brand-gradient);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 13px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-md);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 18px;
+    align-items: center;
+}
+
+.shift-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+}
+
+.shift-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #6ee7b7;
+}
+
+.portal-command-bar h2 {
+    font-size: clamp(1.25rem, 1.08rem + 0.55vw, 1.56rem);
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 4px 0;
+}
+
+.portal-command-bar p {
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.88);
+    margin: 0 0 10px 0;
+    max-width: 720px;
+}
+
+.portal-meta-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.badge-portal {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.hero-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 210px;
+}
+
+@media (max-width: 920px) {
+    .portal-command-bar {
+        grid-template-columns: 1fr;
+    }
+    .hero-actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+}
+
+.portal-eyebrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.portal-command-bar .btn-primary {
+    background: #ffffff;
+    color: #035388;
+    border-color: #ffffff;
+    font-weight: 700;
+}
+
+.portal-command-bar .btn-primary:hover {
+    background: #f0f7fd;
+    color: #075985;
+}
+
+.portal-command-bar .btn-secondary {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.portal-command-bar .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
+.portal-mts-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 960px) {
+    .portal-mts-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.portal-mts-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-left-width: 4px;
+    box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.portal-mts-pill:hover {
+    background: var(--bg-subtle);
+}
+
+.portal-mts-pill .mts-lbl {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.portal-mts-pill .mts-sub {
+    display: block;
+    font-size: 0.69rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+}
+
+.portal-mts-pill .mts-val {
+    font-family: var(--font-mono);
+    font-size: 1.32rem;
+    font-weight: 800;
+}
+
+.stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 1024px) { .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 580px)  { .stats-strip { grid-template-columns: 1fr; } }
+
+.stat-tile {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--brand-primary);
+    border-radius: 9px;
+    padding: 15px 17px;
+    box-shadow: var(--shadow-xs);
+}
+
+.stat-tile:nth-child(2) { border-top-color: #2c5270; }
+.stat-tile:nth-child(3) { border-top-color: var(--level-1-bg); }
+.stat-tile:nth-child(4) { border-top-color: var(--level-4-bg); }
+
+.stat-tile-value {
+    font-family: var(--font-mono);
+    font-size: clamp(1.38rem, 1.15rem + 0.65vw, 1.8rem);
+    font-weight: 800;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.stat-tile-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 5px;
+}
+
+.stat-tile-sub {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.compact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.compact-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--brand-primary);
+    border-radius: 8px;
+    padding: 13px 15px;
+}
+
+.compact-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+}
+
+.compact-card h4 {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.compact-card p {
+    font-size: 0.79rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="portal-command-bar">
+    <div>
+        <div class="portal-eyebrow">
+            <span class="shift-tag">
+                <span class="shift-dot"></span>
+                URGENCIA 24H · <span id="portalLiveTime" class="mono-num">--:--:--</span>
+            </span>
+            <span class="badge-portal">LEY 1152 SUS · RED 1 CERCADO</span>
+        </div>
+
+        <h2>Centro de Salud Integral Sarcobamba — Estación de Triaje</h2>
+        <p>Monitoreo clínico en tiempo real bajo protocolo Manchester de 5 niveles, visión computacional de lesiones, signos rPPG y capacidad de cubículos.</p>
+
+        <div class="portal-meta-badges">
+            <span class="badge-portal">3 CUBÍCULOS 24H</span>
+            <span class="badge-portal">INTEGRACIÓN SOAPS / SUS</span>
+            <span class="badge-portal">AMBULANCIA AMB-01</span>
+            <span class="badge-portal">VISIÓN IA + NEWS2</span>
+        </div>
+    </div>
+
+    <div class="hero-actions">
+        {% if not current_user.is_authenticated or current_user.role in ['nurse', 'admin'] %}
+        <a href="{{ url_for('admission.new_admission') }}" class="btn btn-primary">+ Registrar Admisión</a>
+        {% endif %}
+        <a href="{{ url_for('board.index') }}" class="btn btn-secondary">Abrir Monitor de Triaje</a>
+        <a href="{{ url_for('resources.capacity_board') }}" class="btn btn-secondary">Camas y Equipos</a>
+    </div>
+</div>
+
+<div class="portal-mts-strip" aria-label="Resumen de casos por nivel Manchester">
+    <a href="{{ url_for('board.index') }}" class="portal-mts-pill" style="border-left-color: var(--level-1-bg);">
+        <span><span class="mts-lbl">N1 · Resucitación</span><span class="mts-sub">Inmediato (0m)</span></span>
+        <span class="mts-val" style="color: var(--level-1-bg);">{{ portal_stats.level_counts[1] }}</span>
+    </a>
+    <a href="{{ url_for('board.index') }}" class="portal-mts-pill" style="border-left-color: var(--level-2-bg);">
+        <span><span class="mts-lbl">N2 · Emergencia</span><span class="mts-sub">Obj ≤ 10m</span></span>
+        <span class="mts-val" style="color: var(--level-2-bg);">{{ portal_stats.level_counts[2] }}</span>
+    </a>
+    <a href="{{ url_for('board.index') }}" class="portal-mts-pill" style="border-left-color: var(--level-3-bg);">
+        <span><span class="mts-lbl">N3 · Urgencia</span><span class="mts-sub">Obj ≤ 60m</span></span>
+        <span class="mts-val" style="color: var(--level-3-bg);">{{ portal_stats.level_counts[3] }}</span>
+    </a>
+    <a href="{{ url_for('board.index') }}" class="portal-mts-pill" style="border-left-color: var(--level-4-bg);">
+        <span><span class="mts-lbl">N4 · Menor</span><span class="mts-sub">Obj ≤ 120m</span></span>
+        <span class="mts-val" style="color: var(--level-4-bg);">{{ portal_stats.level_counts[4] }}</span>
+    </a>
+    <a href="{{ url_for('board.index') }}" class="portal-mts-pill" style="border-left-color: var(--level-5-bg);">
+        <span><span class="mts-lbl">N5 · No Urgente</span><span class="mts-sub">Obj ≤ 240m</span></span>
+        <span class="mts-val" style="color: var(--level-5-bg);">{{ portal_stats.level_counts[5] }}</span>
+    </a>
+</div>
+
+<div class="stats-strip">
+    <div class="stat-tile">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-indigo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </span>
+            <span class="chart-pill is-live">En Sala</span>
+        </div>
+        <div class="stat-tile-value">{{ portal_stats.active_cases }}</div>
+        <div class="stat-tile-label">Casos Activos en Sala</div>
+        <div class="stat-tile-sub">Espera, atención u observación</div>
+    </div>
+
+    <div class="stat-tile">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+            </span>
+            <span class="chart-pill">Acumulado</span>
+        </div>
+        <div class="stat-tile-value">{{ portal_stats.total_cases }}</div>
+        <div class="stat-tile-label">Total Casos Registrados</div>
+        <div class="stat-tile-sub">Historial clínico en PostgreSQL</div>
+    </div>
+
+    <div class="stat-tile">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-crimson" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </span>
+            <span class="chart-pill">Vigilancia</span>
+        </div>
+        <div class="stat-tile-value">{{ portal_stats.active_alerts }}</div>
+        <div class="stat-tile-label">Alertas Clínicas Activas</div>
+        <div class="stat-tile-sub">Deterioro, bandera roja y tiempos</div>
+    </div>
+
+    <div class="stat-tile">
+        <div class="stat-tile-head">
+            <span class="kpi-icon-badge icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+            </span>
+            <span class="chart-pill">Red SUS</span>
+        </div>
+        <div class="stat-tile-value">24h / SUS</div>
+        <div class="stat-tile-label">Guardia y Referencia</div>
+        <div class="stat-tile-sub">Hosp. del Norte (2do) · Viedma (3ro)</div>
+    </div>
+</div>
+
+<div class="bento-3" style="margin-bottom: 16px;">
+    <div class="chart-card accent-indigo">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-indigo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                </span>
+                <div>
+                    <h3>Distribución Manchester</h3>
+                    <p class="chart-subtitle">Severidad clínica (5 niveles)</p>
+                </div>
+            </div>
+            <div class="chart-controls" role="group" aria-label="Tipo de gráfica Manchester">
+                <button type="button" class="chart-ctrl-btn is-active" onclick="switchPortalLevelsMode('doughnut', this)">Anillo</button>
+                <button type="button" class="chart-ctrl-btn" onclick="switchPortalLevelsMode('bar', this)">Barras</button>
+                <button type="button" class="chart-ctrl-btn" onclick="switchPortalLevelsMode('polarArea', this)">Polar</button>
+            </div>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap">
+                <canvas id="portalLevelsChart" aria-label="Gráfico de distribución por nivel Manchester"></canvas>
+            </div>
+        </figure>
+    </div>
+
+    <div class="chart-card accent-emerald">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-emerald" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                </span>
+                <div>
+                    <h3>Capacidad por Área</h3>
+                    <p class="chart-subtitle">Umbral de saturación 85%</p>
+                </div>
+            </div>
+            <div class="chart-controls" role="group" aria-label="Modo de gráfica de capacidad">
+                <button type="button" class="chart-ctrl-btn is-active" onclick="switchPortalOccupancyMode('percent', this)">% Ocup.</button>
+                <button type="button" class="chart-ctrl-btn" onclick="switchPortalOccupancyMode('beds', this)">Camas</button>
+            </div>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap">
+                <canvas id="portalOccupancyChart" aria-label="Gráfico de ocupación de camas y cubículos"></canvas>
+            </div>
+        </figure>
+    </div>
+
+    <div class="chart-card accent-amber">
+        <div class="chart-card-head">
+            <div class="chart-title-group">
+                <span class="chart-icon-badge icon-amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </span>
+                <div>
+                    <h3>Demanda por Patología</h3>
+                    <p class="chart-subtitle">Motivos de consulta prevalentes</p>
+                </div>
+            </div>
+            <div class="chart-controls" role="group" aria-label="Orientación de gráfica de motivos">
+                <button type="button" class="chart-ctrl-btn is-active" onclick="switchPortalReasonsAxis('y', this)">Horiz.</button>
+                <button type="button" class="chart-ctrl-btn" onclick="switchPortalReasonsAxis('x', this)">Vert.</button>
+            </div>
+        </div>
+        <figure class="chart-figure">
+            <div class="chart-canvas-wrap">
+                <canvas id="portalReasonsChart" aria-label="Gráfico de motivos de consulta prevalentes"></canvas>
+            </div>
+        </figure>
+    </div>
+</div>
+
+<div class="bento-2-1">
+    <div class="grid-col">
+        <div class="panel-card" style="margin-bottom: 0;">
+            <div class="panel-header" style="margin-bottom: 14px; padding-bottom: 10px;">
+                <h3>Flujo Clínico en CSI Sarcobamba</h3>
+                <span class="badge badge-status">Primer Nivel SUS</span>
+            </div>
+            <div class="compact-grid">
+                <div class="compact-card">
+                    <div class="compact-card-head">
+                        <span class="kpi-icon-badge icon-indigo" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                        </span>
+                        <h4>Admisión Ley 1152</h4>
+                    </div>
+                    <p>Ingreso prioritario sin demora administrativa (incluye NN).</p>
+                </div>
+                <div class="compact-card" style="border-left-color: var(--level-3-bg);">
+                    <div class="compact-card-head">
+                        <span class="kpi-icon-badge icon-amber" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        </span>
+                        <h4>Visión IA + NEWS2</h4>
+                    </div>
+                    <p>Análisis de fotos clínicas, radiografías, cámara rPPG y 3 capas.</p>
+                </div>
+                <div class="compact-card" style="border-left-color: var(--level-4-bg);">
+                    <div class="compact-card-head">
+                        <span class="kpi-icon-badge icon-emerald" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </span>
+                        <h4>Sala 24h y Observación</h4>
+                    </div>
+                    <p>3 cubículos, suturas, O₂, hidratación y traslado AMB-01.</p>
+                </div>
+                <div class="compact-card" style="border-left-color: var(--level-5-bg);">
+                    <div class="compact-card-head">
+                        <span class="kpi-icon-badge icon-blue" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                        </span>
+                        <h4>Laboratorio y RX</h4>
+                    </div>
+                    <p>Lab L–V 07:00–19:00 · RX/ECO Mar–Jue 08:00–20:00.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-col">
+        <div class="panel-card panel-accent-indigo" style="margin-bottom: 0;">
+            <div class="panel-header" style="margin-bottom: 14px; padding-bottom: 10px;">
+                <h3>Módulos Operativos</h3>
+                <span class="badge badge-primary">RBAC</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 9px;">
+                {% if not current_user.is_authenticated or current_user.role in ['nurse', 'admin'] %}
+                <a href="{{ url_for('admission.new_admission') }}" class="module-action-btn mod-amber">
+                    <span class="kpi-icon-badge icon-amber" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                    </span>
+                    <span class="module-action-text">
+                        <span class="module-action-title">+ Nueva Admisión</span>
+                        <span class="module-action-sub">Ingreso SUS y triaje</span>
+                    </span>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('admission.list_cases') }}" class="module-action-btn mod-indigo">
+                    <span class="kpi-icon-badge icon-indigo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+                    </span>
+                    <span class="module-action-text">
+                        <span class="module-action-title">Registro de Casos</span>
+                        <span class="module-action-sub">Filtro por nivel y foto IA</span>
+                    </span>
+                </a>
+                <a href="{{ url_for('board.index') }}" class="module-action-btn mod-crimson">
+                    <span class="kpi-icon-badge icon-crimson" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </span>
+                    <span class="module-action-text">
+                        <span class="module-action-title">Monitor de Triaje</span>
+                        <span class="module-action-sub">Cola priorizada en vivo</span>
+                    </span>
+                </a>
+                {% if not current_user.is_authenticated or current_user.role in ['doctor', 'admin'] %}
+                <a href="{{ url_for('doctor.my_patients') }}" class="module-action-btn mod-teal">
+                    <span class="kpi-icon-badge icon-blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                    </span>
+                    <span class="module-action-text">
+                        <span class="module-action-title">Estación Médica</span>
+                        <span class="module-action-sub">Evolución y telemetría</span>
+                    </span>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('resources.capacity_board') }}" class="module-action-btn mod-emerald">
+                    <span class="kpi-icon-badge icon-emerald" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                    </span>
+                    <span class="module-action-text">
+                        <span class="module-action-title">Camas y Equipos</span>
+                        <span class="module-action-sub">Capacidad biomédica</span>
+                    </span>
+                </a>
+                {% if not current_user.is_authenticated or current_user.role in ['director', 'admin'] %}
+                <a href="{{ url_for('analytics.director_dashboard') }}" class="module-action-btn mod-violet">
+                    <span class="kpi-icon-badge icon-violet" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    </span>
+                    <span class="module-action-text">
+                        <span class="module-action-title">Indicadores Dirección</span>
+                        <span class="module-action-sub">Tiempos y eficiencia</span>
+                    </span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updatePortalClock() {
+    const el = document.getElementById('portalLiveTime');
+    if (el) {
+        el.textContent = new Date().toLocaleTimeString('es-BO', { hour12: false });
+    }
+}
+updatePortalClock();
+setInterval(updatePortalClock, 1000);
+
+let portalLevelsChartInstance = null;
+let portalOccupancyChartInstance = null;
+let portalReasonsChartInstance = null;
+const PORTAL_STATS = {{ portal_stats | tojson }};
+
+function setCtrlActive(btn) {
+    if (!btn || !btn.parentElement) return;
+    btn.parentElement.querySelectorAll('.chart-ctrl-btn').forEach(b => b.classList.remove('is-active'));
+    btn.classList.add('is-active');
+}
+
+function renderPortalLevels(chartType) {
+    const ctx = document.getElementById('portalLevelsChart');
+    if (!ctx || typeof Chart === 'undefined') return;
+    if (portalLevelsChartInstance) portalLevelsChartInstance.destroy();
+
+    const P = (window.SitreCharts && SitreCharts.PALETTE) || {};
+    const colors = (P.levels || ['#9e2a2b', '#b5542c', '#9a7220', '#2d6a4f', '#2c5270']).slice(0, 5);
+    const lvlCounts = [1, 2, 3, 4, 5].map(k => PORTAL_STATS.level_counts[String(k)] ?? PORTAL_STATS.level_counts[k] ?? 0);
+    const total = lvlCounts.reduce((a, b) => a + b, 0) || 1;
+    const labels = ['N1 · Resucitación', 'N2 · Emergencia', 'N3 · Urgencia', 'N4 · Menor', 'N5 · No Urgente'];
+    const tick = window.SitreCharts ? SitreCharts.tickColor : '#52606d';
+    const grid = window.SitreCharts ? SitreCharts.gridColor : 'rgba(104,117,130,0.14)';
+    const border = window.SitreCharts ? SitreCharts.surfaceBorder : '#ffffff';
+
+    const isBar = chartType === 'bar';
+    portalLevelsChartInstance = new Chart(ctx, {
+        type: chartType,
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Pacientes',
+                data: lvlCounts,
+                backgroundColor: chartType === 'polarArea'
+                    ? colors.map(c => c + 'cc')
+                    : colors,
+                borderWidth: isBar ? 0 : 2,
+                borderColor: border,
+                borderRadius: isBar ? 6 : 4,
+                barPercentage: 0.62,
+                hoverOffset: isBar ? 0 : 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: chartType === 'doughnut' ? '64%' : undefined,
+            layout: isBar ? { padding: { top: 18 } } : {},
+            scales: isBar ? {
+                x: { ticks: { color: tick, font: { size: 10.5, weight: '600' } }, grid: { display: false } },
+                y: { beginAtZero: true, ticks: { color: tick, precision: 0 }, grid: { color: grid } }
+            } : (chartType === 'polarArea' ? {
+                r: { ticks: { display: false }, grid: { color: grid } }
+            } : {}),
+            plugins: {
+                centerText: chartType === 'doughnut' ? {
+                    value: lvlCounts.reduce((a, b) => a + b, 0),
+                    label: 'Clasificados'
+                } : false,
+                barValueLabels: { enabled: isBar, suffix: '' },
+                legend: {
+                    display: !isBar,
+                    position: 'bottom',
+                    labels: { color: tick, font: { size: 10.5, weight: '600' } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label(c) {
+                            const val = c.raw || 0;
+                            const pct = ((val / total) * 100).toFixed(1);
+                            return ` ${val} casos (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderPortalOccupancy(mode) {
+    const ctx = document.getElementById('portalOccupancyChart');
+    if (!ctx || typeof Chart === 'undefined') return;
+    if (portalOccupancyChartInstance) portalOccupancyChartInstance.destroy();
+
+    const P = (window.SitreCharts && SitreCharts.PALETTE) || {};
+    const areas = PORTAL_STATS.area_occupancy || [];
+    const labels = areas.map(a => a.label);
+    const tick = window.SitreCharts ? SitreCharts.tickColor : '#52606d';
+    const grid = window.SitreCharts ? SitreCharts.gridColor : 'rgba(104,117,130,0.14)';
+
+    if (mode === 'beds') {
+        portalOccupancyChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Ocupadas',
+                        data: areas.map(a => a.occupied || 0),
+                        backgroundColor: P.crit || '#9e2a2b',
+                        borderRadius: 5,
+                        barPercentage: 0.66
+                    },
+                    {
+                        label: 'Libres',
+                        data: areas.map(a => a.free || 0),
+                        backgroundColor: P.ok || '#2d6a4f',
+                        borderRadius: 5,
+                        barPercentage: 0.66
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true, beginAtZero: true, ticks: { color: tick, precision: 0 }, grid: { color: grid } },
+                    y: { stacked: true, ticks: { color: tick, font: { size: 10.5, weight: '600' } }, grid: { display: false } }
+                },
+                plugins: {
+                    barValueLabels: { enabled: false },
+                    legend: { position: 'bottom', labels: { color: tick, font: { size: 10.5, weight: '600' } } }
+                }
+            }
+        });
+        return;
+    }
+
+    const percents = areas.map(a => a.occupancy_percent);
+    const colors = areas.map(a => a.occupancy_percent >= 85 ? (P.crit || '#9e2a2b') : (a.occupancy_percent >= 60 ? (P.warn || '#9a7220') : (P.ok || '#2d6a4f')));
+    portalOccupancyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Ocupación (%)',
+                data: percents,
+                backgroundColor: colors,
+                borderRadius: 6,
+                barPercentage: 0.64
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { min: 0, max: 100, ticks: { color: tick, callback: v => v + '%' }, grid: { color: grid } },
+                y: { ticks: { color: tick, font: { size: 10.5, weight: '600' } }, grid: { display: false } }
+            },
+            plugins: {
+                legend: { display: false },
+                barValueLabels: { suffix: '%' },
+                thresholdLine: { value: 85, label: '85%', color: P.crit || '#9e2a2b' },
+                tooltip: {
+                    callbacks: {
+                        label: c => {
+                            const area = areas[c.dataIndex];
+                            return area ? ` ${area.occupancy_percent}% (${area.occupied}/${area.total} ocupadas)` : c.raw + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderPortalReasons(indexAxis) {
+    const ctx = document.getElementById('portalReasonsChart');
+    if (!ctx || typeof Chart === 'undefined') return;
+    if (portalReasonsChartInstance) portalReasonsChartInstance.destroy();
+
+    const P = (window.SitreCharts && SitreCharts.PALETTE) || {};
+    const entries = Object.entries(PORTAL_STATS.top_reasons || {}).sort((a, b) => b[1] - a[1]);
+    const paletteTop = P.reasons || ['#1f4e54', '#2c5270', '#2d6a4f', '#8f5c2c', '#9e2a2b', '#5c6873'];
+    const paletteSoft = P.reasonsSoft || paletteTop;
+    const tick = window.SitreCharts ? SitreCharts.tickColor : '#52606d';
+    const grid = window.SitreCharts ? SitreCharts.gridColor : 'rgba(104,117,130,0.14)';
+    const total = entries.reduce((acc, e) => acc + e[1], 0) || 1;
+    const isHoriz = indexAxis === 'y';
+
+    portalReasonsChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: entries.map(e => e[0]),
+            datasets: [{
+                label: 'Casos',
+                data: entries.map(e => e[1]),
+                backgroundColor: c => {
+                    const i = c.dataIndex % paletteTop.length;
+                    if (!isHoriz && window.SitreCharts) {
+                        return SitreCharts.verticalGradient(c, paletteTop[i], paletteSoft[i]);
+                    }
+                    return paletteTop[i];
+                },
+                borderRadius: 6,
+                barPercentage: 0.65
+            }]
+        },
+        options: {
+            indexAxis: indexAxis,
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: isHoriz ? { right: 24 } : { top: 18 } },
+            scales: isHoriz ? {
+                x: { beginAtZero: true, ticks: { color: tick, precision: 0 }, grid: { color: grid } },
+                y: { ticks: { color: tick, font: { size: 10.5, weight: '600' } }, grid: { display: false } }
+            } : {
+                x: { ticks: { color: tick, font: { size: 9.5 }, maxRotation: 22, minRotation: 0 }, grid: { display: false } },
+                y: { beginAtZero: true, ticks: { color: tick, precision: 0 }, grid: { color: grid } }
+            },
+            plugins: {
+                legend: { display: false },
+                barValueLabels: { suffix: '' },
+                tooltip: {
+                    callbacks: {
+                        label: c => ` ${c.raw} casos (${((c.raw / total) * 100).toFixed(1)}%)`
+                    }
+                }
+            }
+        }
+    });
+}
+
+window.switchPortalLevelsMode = function (mode, btn) {
+    setCtrlActive(btn);
+    renderPortalLevels(mode);
+};
+
+window.switchPortalOccupancyMode = function (mode, btn) {
+    setCtrlActive(btn);
+    renderPortalOccupancy(mode);
+};
+
+window.switchPortalReasonsAxis = function (axis, btn) {
+    setCtrlActive(btn);
+    renderPortalReasons(axis);
+};
+
+document.addEventListener('DOMContentLoaded', function () {
+    renderPortalLevels('doughnut');
+    renderPortalOccupancy('percent');
+    renderPortalReasons('y');
+});
+</script>
+{% endblock %}

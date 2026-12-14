@@ -1,0 +1,538 @@
+{% extends "base.html" %}
+
+{% block title %}Atención Clínica - Caso {{ case.case_number }} - SITRE CSI Sarcobamba{% endblock %}
+
+{% block content %}
+<div class="case-detail-container">
+    <div class="case-header-card case-header-level-{{ case.current_level or 'none' }}">
+        <div class="case-title-row">
+            <div>
+                <h2>Caso {{ case.case_number }} — Evolución Clínica</h2>
+                <p class="patient-headline">
+                    <strong>{{ case.patient.get_full_name() }}</strong> · {{ case.patient.age }} años · {{ case.patient.gender }} ·
+                    <span class="triage-badge triage-level-{{ case.current_level or 'none' }}">
+                        <span class="triage-dot" aria-hidden="true"></span>
+                        {{ case.triage_label_es }}
+                    </span>
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+                    <span class="badge badge-status">SOAPS: {{ case.patient.soaps_code or 'PENDIENTE' }}</span>
+                    <span class="badge badge-status">SUS: {{ case.patient.sus_code or 'HABILITADO' }}</span>
+                    <span class="badge badge-status">{{ case.patient.otb_origin or 'Sarcobamba' }}</span>
+                    <span class="badge badge-status">Motivo: {{ case.patient.consultation_reason or 'Urgencias' }}</span>
+                    <span class="badge badge-status">RX/ECO: Mar–Jue 08:00–20:00</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <span class="status-pill status-{{ case.status }}">{{ case.status_label_es|upper }}</span>
+                {% if case.status == 'referred' or case.referral_destination %}
+                    <a href="{{ url_for('doctor.referral_sheet', case_id=case.id) }}" class="btn btn-primary">Formulario Referencia SUS</a>
+                {% endif %}
+                <a href="{{ url_for('doctor.my_patients') }}" class="btn btn-secondary">Volver a Mis Pacientes</a>
+            </div>
+        </div>
+    </div>
+
+    {% if alerts %}
+        <div class="alerts-container">
+            {% for a in alerts %}
+                <div class="alert alert-danger">
+                    <span class="alert-type">{{ a.severity|upper }}</span>
+                    <span><strong>{{ a.alert_type_label_es }}:</strong> {{ a.message_es }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% set latest_v = vitals[-1] if vitals else None %}
+    {% set hr_state = 'crit' if latest_v and latest_v.heart_rate and (latest_v.heart_rate > 120 or latest_v.heart_rate < 50) else ('warn' if latest_v and latest_v.heart_rate and latest_v.heart_rate > 100 else 'ok') %}
+    {% set spo2_state = 'crit' if latest_v and latest_v.spo2 and latest_v.spo2 < 90 else ('warn' if latest_v and latest_v.spo2 and latest_v.spo2 < 95 else 'ok') %}
+    {% set bp_state = 'crit' if latest_v and latest_v.systolic_bp and (latest_v.systolic_bp < 90 or latest_v.systolic_bp >= 180) else ('warn' if latest_v and latest_v.systolic_bp and latest_v.systolic_bp >= 140 else 'ok') %}
+    {% set rr_state = 'crit' if latest_v and latest_v.respiratory_rate and (latest_v.respiratory_rate > 24 or latest_v.respiratory_rate < 10) else ('warn' if latest_v and latest_v.respiratory_rate and latest_v.respiratory_rate > 20 else 'ok') %}
+    {% set temp_state = 'crit' if latest_v and latest_v.temperature and (latest_v.temperature >= 39.0 or latest_v.temperature < 35.5) else ('warn' if latest_v and latest_v.temperature and latest_v.temperature >= 37.8 else 'ok') %}
+    {% set avpu_state = 'crit' if latest_v and latest_v.consciousness != 'alert' else 'ok' %}
+
+    <div class="vitals-kpi-strip">
+        <div class="vital-kpi-pill {{ 'is-critical' if hr_state == 'crit' else ('is-warning' if hr_state == 'warn' else 'is-ok') }}">
+            <div class="vital-kpi-head">
+                <span class="kpi-icon-badge icon-crimson" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </span>
+                <span class="vital-status-tag {{ hr_state }}">{{ 'Crítico' if hr_state == 'crit' else ('Alerta' if hr_state == 'warn' else 'Normal') }}</span>
+            </div>
+            <span class="vital-kpi-label">Frec. Cardíaca</span>
+            <span class="vital-kpi-value">{{ latest_v.heart_rate|round(0)|int if latest_v and latest_v.heart_rate is not none else '--' }} <small>lpm</small></span>
+            <span class="vital-kpi-meta">Último registro</span>
+        </div>
+
+        <div class="vital-kpi-pill {{ 'is-critical' if spo2_state == 'crit' else ('is-warning' if spo2_state == 'warn' else 'is-ok') }}">
+            <div class="vital-kpi-head">
+                <span class="kpi-icon-badge icon-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </span>
+                <span class="vital-status-tag {{ spo2_state }}">{{ 'Hipoxia' if spo2_state == 'crit' else ('Bajo' if spo2_state == 'warn' else 'Óptimo') }}</span>
+            </div>
+            <span class="vital-kpi-label">Saturación SpO2</span>
+            <span class="vital-kpi-value">{{ latest_v.spo2|round(0)|int if latest_v and latest_v.spo2 is not none else '--' }} <small>%</small></span>
+            <span class="vital-kpi-meta">{{ 'Con O2' if latest_v and latest_v.on_oxygen else 'Aire ambiente' }}</span>
+        </div>
+
+        <div class="vital-kpi-pill {{ 'is-critical' if bp_state == 'crit' else ('is-warning' if bp_state == 'warn' else 'is-ok') }}">
+            <div class="vital-kpi-head">
+                <span class="kpi-icon-badge icon-indigo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 12l4-4"/><path d="M12 7v1"/></svg>
+                </span>
+                <span class="vital-status-tag {{ bp_state }}">{{ 'Crítico' if bp_state == 'crit' else ('Elevada' if bp_state == 'warn' else 'Normal') }}</span>
+            </div>
+            <span class="vital-kpi-label">Presión Arterial</span>
+            <span class="vital-kpi-value">{{ latest_v.systolic_bp|round(0)|int if latest_v and latest_v.systolic_bp is not none else '--' }}/{{ latest_v.diastolic_bp|round(0)|int if latest_v and latest_v.diastolic_bp is not none else '--' }}</span>
+            <span class="vital-kpi-meta">mmHg</span>
+        </div>
+
+        <div class="vital-kpi-pill {{ 'is-critical' if rr_state == 'crit' else ('is-warning' if rr_state == 'warn' else 'is-ok') }}">
+            <div class="vital-kpi-head">
+                <span class="kpi-icon-badge icon-emerald" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                </span>
+                <span class="vital-status-tag {{ rr_state }}">{{ 'Crítico' if rr_state == 'crit' else ('Taquipnea' if rr_state == 'warn' else 'Normal') }}</span>
+            </div>
+            <span class="vital-kpi-label">Frec. Respiratoria</span>
+            <span class="vital-kpi-value">{{ latest_v.respiratory_rate|round(0)|int if latest_v and latest_v.respiratory_rate is not none else '--' }} <small>rpm</small></span>
+            <span class="vital-kpi-meta">Ventilación</span>
+        </div>
+
+        <div class="vital-kpi-pill {{ 'is-critical' if temp_state == 'crit' else ('is-warning' if temp_state == 'warn' else 'is-ok') }}">
+            <div class="vital-kpi-head">
+                <span class="kpi-icon-badge icon-amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                </span>
+                <span class="vital-status-tag {{ temp_state }}">{{ 'Fiebre Alta' if temp_state == 'crit' else ('Febrícula' if temp_state == 'warn' else 'Afebril') }}</span>
+            </div>
+            <span class="vital-kpi-label">Temperatura</span>
+            <span class="vital-kpi-value">{{ latest_v.temperature if latest_v and latest_v.temperature is not none else '--' }} <small>°C</small></span>
+            <span class="vital-kpi-meta">Termorregulación</span>
+        </div>
+
+        <div class="vital-kpi-pill {{ 'is-critical' if avpu_state == 'crit' else 'is-ok' }}">
+            <div class="vital-kpi-head">
+                <span class="kpi-icon-badge icon-violet" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+                <span class="vital-status-tag {{ avpu_state }}">{{ 'Alterado' if avpu_state == 'crit' else 'Estable' }}</span>
+            </div>
+            <span class="vital-kpi-label">Conciencia (AVPU)</span>
+            <span class="vital-kpi-value" style="font-size: 0.95rem;">{{ latest_v.consciousness_label_es if latest_v else '--' }}</span>
+            <span class="vital-kpi-meta">Estado neurológico</span>
+        </div>
+    </div>
+
+    <div class="bento-2-1">
+        <div class="grid-col" style="display: flex; flex-direction: column; gap: 18px;">
+            <div class="bento-2">
+                <div class="chart-card accent-crimson">
+                    <div class="chart-card-head">
+                        <div class="chart-title-group">
+                            <span class="chart-icon-badge icon-crimson" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            </span>
+                            <div>
+                                <h3>Evolución Cardiorrespiratoria</h3>
+                                <p class="chart-subtitle">Pulso (lpm), saturación (%) y respiración (rpm)</p>
+                            </div>
+                        </div>
+                        <span class="chart-pill is-live">FC · SpO2 · FR</span>
+                    </div>
+                    <figure class="chart-figure">
+                        <div class="chart-canvas-wrap">
+                            <canvas id="clinicalCardioChart" aria-label="Grafico de evolucion cardiorrespiratoria"></canvas>
+                        </div>
+                        <figcaption class="visually-hidden">Gráfico de líneas con frecuencia cardíaca, saturación de oxígeno y frecuencia respiratoria en el tiempo.</figcaption>
+                    </figure>
+                </div>
+
+                <div class="chart-card accent-violet">
+                    <div class="chart-card-head">
+                        <div class="chart-title-group">
+                            <span class="chart-icon-badge icon-violet" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                            </span>
+                            <div>
+                                <h3>Evolución Hemodinámica y Térmica</h3>
+                                <p class="chart-subtitle">Presión arterial (mmHg) y temperatura (°C)</p>
+                            </div>
+                        </div>
+                        <span class="chart-pill">PA · Temp</span>
+                    </div>
+                    <figure class="chart-figure">
+                        <div class="chart-canvas-wrap">
+                            <canvas id="clinicalHemoChart" aria-label="Grafico de presion arterial y temperatura"></canvas>
+                        </div>
+                        <figcaption class="visually-hidden">Gráfico de líneas con presión arterial sistólica, diastólica y temperatura corporal.</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <div class="panel-card" style="margin-bottom: 0;">
+                <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 10px;">
+                    <h3>Línea de Tiempo de Signos Vitales</h3>
+                    <span class="chart-pill">{{ vitals|length }} registros</span>
+                </div>
+                <div class="table-responsive table-scroll-box" tabindex="0" role="region" aria-label="Linea de tiempo de signos vitales">
+                    <table class="table-vitals">
+                        <thead>
+                            <tr>
+                                <th>Hora</th>
+                                <th>Fuente</th>
+                                <th>FC (lpm)</th>
+                                <th>FR (rpm)</th>
+                                <th>SpO2 (%)</th>
+                                <th>PA (mmHg)</th>
+                                <th>Temp (°C)</th>
+                                <th>Conciencia</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vitals-timeline-body">
+                            {% for v in vitals %}
+                                <tr data-time="{{ v.measured_at.strftime('%H:%M:%S') }}"
+                                    data-hr="{{ v.heart_rate if v.heart_rate is not none else '' }}"
+                                    data-rr="{{ v.respiratory_rate if v.respiratory_rate is not none else '' }}"
+                                    data-spo2="{{ v.spo2 if v.spo2 is not none else '' }}"
+                                    data-sbp="{{ v.systolic_bp if v.systolic_bp is not none else '' }}"
+                                    data-dbp="{{ v.diastolic_bp if v.diastolic_bp is not none else '' }}"
+                                    data-temp="{{ v.temperature if v.temperature is not none else '' }}">
+                                    <td>{{ v.measured_at.strftime('%H:%M:%S') }}</td>
+                                    <td><span class="tag-source">{{ v.source|upper }}</span></td>
+                                    <td><strong>{{ v.heart_rate or '--' }}</strong></td>
+                                    <td>{{ v.respiratory_rate or '--' }}</td>
+                                    <td>{{ v.spo2 or '--' }}%</td>
+                                    <td>{{ v.systolic_bp or '--' }}/{{ v.diastolic_bp or '--' }}</td>
+                                    <td>{{ v.temperature or '--' }}</td>
+                                    <td>{{ v.consciousness_label_es }}</td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="8" class="text-center text-muted">No se registran signos vitales para este caso.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <aside class="sticky-side-col" aria-label="Acciones medicas y telemetria">
+            <div class="panel-card" style="margin-bottom: 0;">
+                <div class="panel-header" style="margin-bottom: 14px; padding-bottom: 10px;">
+                    <h3>Decisión Clínica y Resolución</h3>
+                    <span class="chart-pill">Conducta</span>
+                </div>
+                <form method="POST" action="{{ url_for('doctor.update_case_status', case_id=case.id) }}">
+                    <div class="form-group">
+                        <label for="status">Estado / Conducta Médica:</label>
+                        <select id="status" name="status" class="form-control" required onchange="toggleResolutionFields(this.value)">
+                            {% for st in statuses %}
+                                <option value="{{ st }}" {% if st == case.status %}selected{% endif %}>{{ status_labels.get(st, st) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="referral-box" style="display: none; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 12px; margin-bottom: 14px;">
+                        <h4 style="margin: 0 0 8px 0; color: #991b1b; font-size: 0.95rem;">Protocolo de Referencia SUS (Ley 1152)</h4>
+
+                        <div class="form-group">
+                            <label for="referral_destination">Hospital de Destino:</label>
+                            <select id="referral_destination" name="referral_destination" class="form-control">
+                                <option value="Hospital del Norte (Segundo Nivel)">Hospital del Norte (Segundo Nivel - Especialidades y Cirugia)</option>
+                                <option value="Hospital del Sur (Segundo Nivel)">Hospital del Sur (Segundo Nivel - Medicina Interna y Trauma)</option>
+                                <option value="Complejo Hospitalario Viedma (Tercer Nivel)">Complejo Hospitalario Viedma (Tercer Nivel - UTI / Neurocirugia)</option>
+                                <option value="Hospital Materno Infantil German Urquidi (Tercer Nivel)">Hospital Materno Infantil German Urquidi (Tercer Nivel Obstetricia)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="referral_reason">Motivo Técnico de Referencia:</label>
+                            <select id="referral_reason" name="referral_reason" class="form-control">
+                                <option value="Carencia de Terapia Intensiva (UTI) en Primer Nivel">Carencia de Terapia Intensiva (UTI) en Primer Nivel</option>
+                                <option value="Requerimiento de Quirofano de Urgencia / Cirugia General">Requerimiento de Quirofano de Urgencia / Cirugia General</option>
+                                <option value="Estudios complementarios fuera de horario (Rayos X o Ecografia fuera de Mar/Jue)">Estudios complementarios fuera de horario (Rayos X o Ecografia fuera de Mar/Jue)</option>
+                                <option value="Traumatismo Craneoencefalico Moderado-Grave / Sospecha Quirurgica">Traumatismo Craneoencefalico Moderado-Grave / Sospecha Quirurgica</option>
+                                <option value="Urgencia Ginecologica / Obstetrica de Alta Complejidad">Urgencia Ginecologica / Obstetrica de Alta Complejidad</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="closure_reason_ref">Nota Clínica de Estabilización y Destino:</label>
+                            <textarea id="closure_reason_ref" name="closure_reason" rows="2" class="form-control" placeholder="Medidas tomadas en CSI Sarcobamba..."></textarea>
+                        </div>
+                    </div>
+
+                    <div id="closure-group" class="form-group" style="display: none;">
+                        <label for="closure_reason">Diagnóstico Final o Motivo de Egreso / Internación:</label>
+                        <textarea id="closure_reason" name="closure_reason" rows="3" class="form-control" placeholder="Indique diagnóstico y tratamiento..."></textarea>
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 14px;">
+                        <button type="submit" class="btn btn-primary btn-large btn-block">Guardar Resolución Clínica</button>
+                    </div>
+                </form>
+
+                {% if case.referral_destination %}
+                    <div style="margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+                        <p style="font-size: 0.88rem; margin-bottom: 8px;"><strong>Destino registrado:</strong> {{ case.referral_destination }}</p>
+                        <a href="{{ url_for('doctor.referral_sheet', case_id=case.id) }}" class="btn btn-secondary btn-block">Abrir Formulario Oficial de Referencia SUS</a>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="panel-card" style="margin-bottom: 0; border: 2px dashed #94a3b8;">
+                <div class="panel-header" style="margin-bottom: 10px; padding-bottom: 8px;">
+                    <h3>Simulador de Telemetría</h3>
+                    <span class="chart-pill is-live">Monitor</span>
+                </div>
+                <p class="text-secondary" style="font-size: 0.84rem; margin-bottom: 12px;">
+                    Inyecta lecturas al flujo del paciente para ver la actualización en las gráficas.
+                </p>
+                <div class="form-actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" onclick="triggerSimulatedTick(false)" class="btn btn-secondary" style="flex: 1 1 130px;">Flujo Normal</button>
+                    <button type="button" onclick="triggerSimulatedTick(true)" class="btn btn-danger" style="flex: 1 1 150px;">Simular Deterioro</button>
+                </div>
+                <div id="sim-status" role="status" aria-live="polite" style="margin-top: 8px; font-weight: 700; font-size: 0.84rem;"></div>
+            </div>
+
+            <div class="panel-card" style="margin-bottom: 0;">
+                <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 8px;">
+                    <h3>Accesos Rápidos del Caso</h3>
+                    <span class="chart-pill">Herramientas</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
+                    <a href="{{ url_for('rppg.capture_modal', case_id=case.id) }}" class="btn btn-secondary btn-block">Cargar foto / Cámara IA (Lesiones y rPPG)</a>
+                    <a href="{{ url_for('triage.evaluate_case', case_id=case.id) }}" class="btn btn-secondary btn-block">Evaluar Triaje (3 Capas)</a>
+                    <a href="{{ url_for('admission.case_detail', case_id=case.id) }}" class="btn btn-secondary btn-block">Detalle de Admisión y Signos</a>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function renderClinicalCharts() {
+    if (typeof Chart === 'undefined') return;
+
+    const rows = Array.from(document.querySelectorAll('#vitals-timeline-body tr[data-time]'));
+    const labels = rows.length ? rows.map(r => r.dataset.time) : ['Sin datos'];
+    const hrData = rows.length ? rows.map(r => r.dataset.hr ? parseFloat(r.dataset.hr) : null) : [null];
+    const spo2Data = rows.length ? rows.map(r => r.dataset.spo2 ? parseFloat(r.dataset.spo2) : null) : [null];
+    const rrData = rows.length ? rows.map(r => r.dataset.rr ? parseFloat(r.dataset.rr) : null) : [null];
+    const sbpData = rows.length ? rows.map(r => r.dataset.sbp ? parseFloat(r.dataset.sbp) : null) : [null];
+    const dbpData = rows.length ? rows.map(r => r.dataset.dbp ? parseFloat(r.dataset.dbp) : null) : [null];
+    const tempData = rows.length ? rows.map(r => r.dataset.temp ? parseFloat(r.dataset.temp) : null) : [null];
+
+    const tickColor = (window.SitreCharts && SitreCharts.tickColor) || '#64748b';
+    const gridColor = (window.SitreCharts && SitreCharts.gridColor) || 'rgba(148, 163, 184, 0.18)';
+
+    const cardioCtx = document.getElementById('clinicalCardioChart');
+    if (cardioCtx) {
+        new Chart(cardioCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'FC (lpm)',
+                        data: hrData,
+                        borderColor: '#9e2a2b',
+                        backgroundColor: ctx => window.SitreCharts ? SitreCharts.verticalGradient(ctx, 'rgba(158, 42, 43, 0.22)', 'rgba(158, 42, 43, 0.01)') : 'rgba(158, 42, 43, 0.12)',
+                        fill: true,
+                        yAxisID: 'y',
+                        tension: 0.35,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 6.5,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#9e2a2b',
+                        pointBorderWidth: 2.2,
+                        borderWidth: 2.2
+                    },
+                    {
+                        label: 'FR (rpm)',
+                        data: rrData,
+                        borderColor: '#2d6a4f',
+                        borderDash: [5, 5],
+                        yAxisID: 'y',
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#2d6a4f',
+                        pointBorderWidth: 2,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'SpO2 (%)',
+                        data: spo2Data,
+                        borderColor: '#1f4e54',
+                        backgroundColor: ctx => window.SitreCharts ? SitreCharts.verticalGradient(ctx, 'rgba(31, 78, 84, 0.20)', 'rgba(31, 78, 84, 0.01)') : 'rgba(31, 78, 84, 0.12)',
+                        fill: true,
+                        yAxisID: 'y1',
+                        tension: 0.35,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 6.5,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#1f4e54',
+                        pointBorderWidth: 2.2,
+                        borderWidth: 2.2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+                    y: {
+                        type: 'linear',
+                        position: 'left',
+                        suggestedMin: 10,
+                        suggestedMax: 150,
+                        ticks: { color: tickColor },
+                        grid: { color: gridColor }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        min: 70,
+                        max: 100,
+                        ticks: { color: '#2563eb', callback: v => v + '%' },
+                        grid: { drawOnChartArea: false }
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: tickColor, font: { size: 11, weight: '600' } } }
+                }
+            }
+        });
+    }
+
+    const hemoCtx = document.getElementById('clinicalHemoChart');
+    if (hemoCtx) {
+        new Chart(hemoCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'PA Sistólica (mmHg)',
+                        data: sbpData,
+                        borderColor: '#2c5270',
+                        backgroundColor: ctx => window.SitreCharts ? SitreCharts.verticalGradient(ctx, 'rgba(44, 82, 112, 0.22)', 'rgba(44, 82, 112, 0.01)') : 'rgba(44, 82, 112, 0.12)',
+                        fill: true,
+                        yAxisID: 'y',
+                        tension: 0.35,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 6.5,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#2c5270',
+                        pointBorderWidth: 2.2,
+                        borderWidth: 2.2
+                    },
+                    {
+                        label: 'PA Diastólica (mmHg)',
+                        data: dbpData,
+                        borderColor: '#5c6873',
+                        borderDash: [4, 4],
+                        yAxisID: 'y',
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#5c6873',
+                        pointBorderWidth: 2,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Temperatura (°C)',
+                        data: tempData,
+                        borderColor: '#9a7220',
+                        yAxisID: 'y1',
+                        tension: 0.35,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 6.5,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#9a7220',
+                        pointBorderWidth: 2.2,
+                        borderWidth: 2.2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+                    y: {
+                        type: 'linear',
+                        position: 'left',
+                        suggestedMin: 50,
+                        suggestedMax: 210,
+                        ticks: { color: tickColor },
+                        grid: { color: gridColor }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        min: 34,
+                        max: 41,
+                        ticks: { color: '#d97706', callback: v => v + '°' },
+                        grid: { drawOnChartArea: false }
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: tickColor, font: { size: 11, weight: '600' } } }
+                }
+            }
+        });
+    }
+}
+
+function toggleResolutionFields(val) {
+    const refBox = document.getElementById('referral-box');
+    const closureGroup = document.getElementById('closure-group');
+    if (val === 'referred') {
+        refBox.style.display = 'block';
+        closureGroup.style.display = 'none';
+    } else if (['discharged', 'admitted'].includes(val)) {
+        refBox.style.display = 'none';
+        closureGroup.style.display = 'block';
+    } else {
+        refBox.style.display = 'none';
+        closureGroup.style.display = 'none';
+    }
+}
+
+function triggerSimulatedTick(deteriorate) {
+    const statusDiv = document.getElementById('sim-status');
+    statusDiv.textContent = "Generando telemetria sintetica...";
+
+    fetch('/doctor/simulate-monitor/{{ case.id }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deteriorate: deteriorate })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') {
+            statusDiv.textContent = deteriorate
+                ? "ALERTA DETECTADA: Signos criticos inyectados. Paciente deteriorado."
+                : "Lectura normal registrada.";
+            setTimeout(() => window.location.reload(), 1200);
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    toggleResolutionFields(document.getElementById('status').value);
+    renderClinicalCharts();
+});
+</script>
+{% endblock %}

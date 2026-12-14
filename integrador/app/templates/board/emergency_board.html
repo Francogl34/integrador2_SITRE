@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+
+{% block title %}Tablero Central de Emergencias - SITRE{% endblock %}
+
+{% block extra_css %}
+<style>
+.board-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 19px 24px;
+    background: var(--brand-gradient);
+    color: #ffffff;
+    border-radius: 13px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 14px;
+    box-shadow: var(--shadow-md);
+}
+
+.board-title h2 {
+    font-size: clamp(1.18rem, 1.02rem + 0.5vw, 1.46rem);
+    color: #ffffff;
+    margin: 0;
+    font-weight: 800;
+}
+
+.board-subtitle {
+    display: block;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.82rem;
+    margin-top: 3px;
+}
+
+.board-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.board-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background-color: rgba(20, 128, 88, 0.92);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.board-status-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #d1fae5;
+    animation: softPulse 2s infinite;
+}
+
+.board-status-badge.disconnected {
+    background-color: #9b1c1c;
+    color: #ffffff;
+    border: 1px solid #f5b5b5;
+}
+
+.board-status-badge.disconnected::before {
+    background: #f5b5b5;
+    animation: none;
+}
+
+.board-clock-chip {
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: #ffffff;
+    background: rgba(12, 37, 64, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    padding: 5px 12px;
+    border-radius: 8px;
+    letter-spacing: 0.4px;
+}
+
+.board-filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 11px 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-xs);
+}
+
+.board-filter-pills {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.board-pill-btn {
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.board-pill-btn:hover {
+    border-color: var(--brand-primary);
+    color: var(--brand-primary);
+}
+
+.board-pill-btn.active {
+    background: var(--brand-btn-gradient);
+    color: #ffffff;
+    border-color: transparent;
+}
+
+.board-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.view-mode-group {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.view-mode-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.view-mode-btn.is-active {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xs);
+}
+
+.alerts-board-section {
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.alert-banner-item {
+    padding: 13px 18px;
+    border-radius: 12px;
+    border-left: 6px solid #b91c1c;
+    background-color: #fef2f2;
+    color: #991b1b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    animation: pulse-alert 2.2s infinite;
+    box-shadow: var(--shadow-sm);
+}
+
+@keyframes pulse-alert {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.9; }
+}
+
+.queue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+}
+
+.patient-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 17px 18px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    border-left: 6px solid #64748b;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.patient-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.patient-card.is-exceeded-card {
+    border-color: rgba(185, 28, 28, 0.45);
+}
+
+.card-level-1 { border-left-color: var(--level-1-bg); }
+.card-level-2 { border-left-color: var(--level-2-bg); }
+.card-level-3 { border-left-color: var(--level-3-bg); }
+.card-level-4 { border-left-color: var(--level-4-bg); }
+.card-level-5 { border-left-color: var(--level-5-bg); }
+.card-waiting { border-left-color: #64748b; }
+
+.card-header-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+}
+
+.card-case-num {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: var(--brand-primary);
+    letter-spacing: -0.01em;
+}
+
+.card-patient-name {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+}
+
+.card-info-row {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.card-routing-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 7px 0 8px;
+}
+
+.routing-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.badge-exceeded {
+    background-color: #b91c1c;
+    color: #ffffff;
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+}
+
+.card-footer-line {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="board-container">
+    <div class="board-header">
+        <div class="board-title">
+            <h2>Tablero Central de Emergencias · CSI Sarcobamba</h2>
+            <small class="board-subtitle">
+                Seguimiento clínico en vivo (Protocolo Manchester 5 Niveles + NEWS2) · Primer Nivel Integral (Ley 1152 SUS)
+            </small>
+        </div>
+        <div class="board-meta">
+            <span id="socket-status" class="board-status-badge">CONEXIÓN TIEMPO REAL: ACTIVA</span>
+            <span id="clock-display" class="board-clock-chip">--:--:--</span>
+        </div>
+    </div>
+
+    <!-- 5-Level Manchester Acuity Summary Strip (Epic ASAP / FirstNet Inspired) -->
+    <div class="acuity-strip" id="acuity-strip" role="region" aria-label="Resumen de pacientes por nivel Manchester">
+        <button type="button" class="acuity-kpi acuity-kpi-l1" onclick="filterBoardByLevel('1', this)">
+            <span class="acuity-kpi-meta">
+                <span class="acuity-kpi-name">N1 · Resucitación</span>
+                <span class="acuity-kpi-time">Obj: 0 min</span>
+            </span>
+            <span class="acuity-kpi-count" id="acuity-count-1">0</span>
+        </button>
+        <button type="button" class="acuity-kpi acuity-kpi-l2" onclick="filterBoardByLevel('2', this)">
+            <span class="acuity-kpi-meta">
+                <span class="acuity-kpi-name">N2 · Emergencia</span>
+                <span class="acuity-kpi-time">Obj: 10 min</span>
+            </span>
+            <span class="acuity-kpi-count" id="acuity-count-2">0</span>
+        </button>
+        <button type="button" class="acuity-kpi acuity-kpi-l3" onclick="filterBoardByLevel('3', this)">
+            <span class="acuity-kpi-meta">
+                <span class="acuity-kpi-name">N3 · Urgencia</span>
+                <span class="acuity-kpi-time">Obj: 60 min</span>
+            </span>
+            <span class="acuity-kpi-count" id="acuity-count-3">0</span>
+        </button>
+        <button type="button" class="acuity-kpi acuity-kpi-l4" onclick="filterBoardByLevel('4', this)">
+            <span class="acuity-kpi-meta">
+                <span class="acuity-kpi-name">N4 · Menor</span>
+                <span class="acuity-kpi-time">Obj: 120 min</span>
+            </span>
+            <span class="acuity-kpi-count" id="acuity-count-4">0</span>
+        </button>
+        <button type="button" class="acuity-kpi acuity-kpi-l5" onclick="filterBoardByLevel('5', this)">
+            <span class="acuity-kpi-meta">
+                <span class="acuity-kpi-name">N5 · No Urgente</span>
+                <span class="acuity-kpi-time">Obj: 240 min</span>
+            </span>
+            <span class="acuity-kpi-count" id="acuity-count-5">0</span>
+        </button>
+        <button type="button" class="acuity-kpi acuity-kpi-wait" onclick="filterBoardByLevel('waiting', this)">
+            <span class="acuity-kpi-meta">
+                <span class="acuity-kpi-name">Sin Triaje</span>
+                <span class="acuity-kpi-time">Pendiente</span>
+            </span>
+            <span class="acuity-kpi-count" id="acuity-count-wait">0</span>
+        </button>
+    </div>
+
+    <div class="board-filter-bar">
+        <div class="board-filter-pills">
+            <button type="button" class="board-pill-btn active" data-filter="all" onclick="filterBoardQueue('all', this)">Todos</button>
+            <button type="button" class="board-pill-btn" data-filter="critical" onclick="filterBoardQueue('critical', this)">Críticos (N1–N2)</button>
+            <button type="button" class="board-pill-btn" data-filter="urgent" onclick="filterBoardQueue('urgent', this)">Urgentes (N3)</button>
+            <button type="button" class="board-pill-btn" data-filter="minor" onclick="filterBoardQueue('minor', this)">Estándar (N4–N5)</button>
+            <button type="button" class="board-pill-btn" data-filter="waiting" onclick="filterBoardQueue('waiting', this)">Pendientes de Triaje</button>
+        </div>
+        <div class="board-toolbar-right">
+            <div class="view-mode-group" role="group" aria-label="Modo de visualización">
+                <button type="button" class="view-mode-btn is-active" id="btnViewCards" onclick="setBoardViewMode('cards')">Tarjetas</button>
+                <button type="button" class="view-mode-btn" id="btnViewCompact" onclick="setBoardViewMode('compact')">Lista EHR</button>
+            </div>
+            {% if current_user.role in ['nurse', 'admin'] %}
+            <a href="{{ url_for('admission.new_admission') }}" class="btn btn-primary" style="font-size: 0.82rem; padding: 6px 14px; min-height: 36px;">+ Nueva Admisión</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="bento-2" style="margin-bottom: 16px;">
+        <div class="chart-card accent-crimson">
+            <div class="chart-card-head">
+                <div class="chart-title-group">
+                    <span class="chart-icon-badge icon-crimson" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    </span>
+                    <div>
+                        <h3>Cola Activa por Nivel Manchester</h3>
+                        <p class="chart-subtitle">Clic en una barra para filtrar la sala</p>
+                    </div>
+                </div>
+                <div class="chart-controls" role="group" aria-label="Tipo de gráfica de cola">
+                    <button type="button" class="chart-ctrl-btn is-active" onclick="window.setBoardLevelsChartMode && window.setBoardLevelsChartMode('bar', this)">Barras</button>
+                    <button type="button" class="chart-ctrl-btn" onclick="window.setBoardLevelsChartMode && window.setBoardLevelsChartMode('doughnut', this)">Anillo</button>
+                </div>
+            </div>
+            <figure class="chart-figure">
+                <div class="chart-canvas-wrap compact">
+                    <canvas id="boardLevelsChart" aria-label="Cola activa por nivel Manchester"></canvas>
+                </div>
+                <figcaption class="visually-hidden">Gráfico de barras de la cola activa ordenada por nivel Manchester.</figcaption>
+            </figure>
+        </div>
+
+        <div class="chart-card accent-indigo">
+            <div class="chart-card-head">
+                <div class="chart-title-group">
+                    <span class="chart-icon-badge icon-indigo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </span>
+                    <div>
+                        <h3>Pacientes por Estado Clínico</h3>
+                        <p class="chart-subtitle">Distribución actual en sala</p>
+                    </div>
+                </div>
+                <div class="chart-controls" role="group" aria-label="Tipo de gráfica de estado">
+                    <button type="button" class="chart-ctrl-btn is-active" onclick="window.setBoardStatusChartMode && window.setBoardStatusChartMode('doughnut', this)">Anillo</button>
+                    <button type="button" class="chart-ctrl-btn" onclick="window.setBoardStatusChartMode && window.setBoardStatusChartMode('bar', this)">Barras</button>
+                </div>
+            </div>
+            <figure class="chart-figure">
+                <div class="chart-canvas-wrap compact">
+                    <canvas id="boardStatusChart" aria-label="Pacientes activos por estado"></canvas>
+                </div>
+                <figcaption class="visually-hidden">Gráfico circular de pacientes por estado clínico actual.</figcaption>
+            </figure>
+        </div>
+    </div>
+
+    <div id="alerts-container" class="alerts-board-section" aria-live="assertive">
+        {% for a in alerts %}
+            <div class="alert-banner-item" id="alert-banner-{{ a.id }}">
+                <div>
+                    <strong>{{ a.severity|upper }} - {{ a.alert_type_label_es }}:</strong>
+                    {{ a.message_es }} (Caso: {{ a.case_number or 'General' }})
+                </div>
+                <button onclick="resolveAlert({{ a.id }})" class="btn btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; min-height: 32px;">Reconocer</button>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div id="queue-container" class="queue-grid">
+        {% for item in initial_queue %}
+            {% set pct = ((item.elapsed_minutes / item.target_minutes * 100) if item.target_minutes else (100 if item.elapsed_minutes > 0 else 0)) %}
+            {% set pct_capped = 100 if pct > 100 else pct %}
+            <div class="patient-card {% if item.current_level %}card-level-{{ item.current_level }}{% else %}card-waiting{% endif %} {% if item.is_wait_exceeded %}is-exceeded-card{% endif %}" id="card-{{ item.id }}" data-level="{{ item.current_level or 0 }}">
+                <div class="card-header-line">
+                    <span class="card-case-num">{{ item.case_number }}</span>
+                    <span class="triage-badge triage-level-{{ item.current_level or 'none' }}">
+                        <span class="triage-dot" aria-hidden="true"></span>
+                        {{ item.level_label_es }}
+                    </span>
+                </div>
+                <div>
+                    <div class="card-patient-name">{{ item.patient_name }}</div>
+                    <div class="card-info-row">
+                        <span>{{ item.patient_age }} años ({{ item.patient_gender }})</span>
+                        <span class="mono-num">Ingreso {{ item.arrived_time_str }}</span>
+                    </div>
+                </div>
+                <div class="card-routing-chips">
+                    <span class="routing-chip">{{ item.assigned_specialty }}</span>
+                    <span class="routing-chip">Área: {{ item.destination_area_code }}</span>
+                </div>
+                <div class="wait-progress-wrap">
+                    <div class="card-info-row" style="margin-bottom: 4px;">
+                        <span class="mono-num" style="font-size: 0.78rem;">Espera: <strong>{{ item.elapsed_minutes }}m</strong> / Obj: {{ item.target_minutes }}m</span>
+                        {% if item.is_wait_exceeded %}
+                            <span class="badge-exceeded">EXCEDIDA</span>
+                        {% endif %}
+                    </div>
+                    <div class="wait-progress-bar" aria-hidden="true">
+                        <div class="wait-progress-fill {% if item.is_wait_exceeded %}is-exceeded{% elif pct_capped >= 75 %}is-warn{% endif %}" style="width: {{ pct_capped|round|int }}%;"></div>
+                    </div>
+                </div>
+                <div class="card-footer-line">
+                    <span class="status-pill status-{{ item.status }}">{{ item.status_label_es }}</span>
+                    <a href="{{ url_for('admission.case_detail', case_id=item.id) }}" class="btn btn-primary" style="font-size: 0.79rem; padding: 5px 12px; min-height: 32px;">Gestionar →</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+window.INITIAL_BOARD_QUEUE = {{ initial_queue | tojson }};
+window.CURRENT_BOARD_FILTER = 'all';
+
+function applyActiveBoardFilter() {
+    const group = window.CURRENT_BOARD_FILTER || 'all';
+    const cards = document.querySelectorAll('#queue-container .patient-card');
+    cards.forEach(card => {
+        const lvl = String(card.dataset.level || '0');
+        let show = true;
+        if (group === 'critical') show = (lvl === '1' || lvl === '2');
+        else if (group === 'urgent') show = (lvl === '3');
+        else if (group === 'minor') show = (lvl === '4' || lvl === '5');
+        else if (group === 'waiting') show = (lvl === '0');
+        else if (['1', '2', '3', '4', '5'].includes(group)) show = (lvl === group);
+
+        card.style.display = show ? '' : 'none';
+    });
+}
+
+function filterBoardQueue(group, btnEl) {
+    window.CURRENT_BOARD_FILTER = group;
+    applyActiveBoardFilter();
+
+    document.querySelectorAll('.board-pill-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    document.querySelectorAll('.acuity-kpi').forEach(k => k.classList.remove('is-active'));
+}
+
+function filterBoardByLevel(levelKey, kpiEl) {
+    const isSame = window.CURRENT_BOARD_FILTER === levelKey;
+    window.CURRENT_BOARD_FILTER = isSame ? 'all' : levelKey;
+    applyActiveBoardFilter();
+
+    document.querySelectorAll('.acuity-kpi').forEach(k => k.classList.remove('is-active'));
+    document.querySelectorAll('.board-pill-btn').forEach(b => b.classList.remove('active'));
+    if (!isSame && kpiEl) {
+        kpiEl.classList.add('is-active');
+    } else {
+        const allBtn = document.querySelector('.board-pill-btn[data-filter="all"]');
+        if (allBtn) allBtn.classList.add('active');
+    }
+}
+
+function setBoardViewMode(mode) {
+    const grid = document.getElementById('queue-container');
+    const btnCards = document.getElementById('btnViewCards');
+    const btnCompact = document.getElementById('btnViewCompact');
+    if (!grid) return;
+    if (mode === 'compact') {
+        grid.classList.add('is-compact');
+        if (btnCompact) btnCompact.classList.add('is-active');
+        if (btnCards) btnCards.classList.remove('is-active');
+    } else {
+        grid.classList.remove('is-compact');
+        if (btnCards) btnCards.classList.add('is-active');
+        if (btnCompact) btnCompact.classList.remove('is-active');
+    }
+}
+</script>
+<script src="{{ url_for('static', filename='js/board_realtime.js') }}"></script>
+{% endblock %}

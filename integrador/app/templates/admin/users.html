@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Usuarios y Registro de Personal - SITRE{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+    <div>
+        <h2>Gestión de Usuarios y Registro del Personal (RBAC)</h2>
+        <p class="text-secondary">Administración de cuentas del personal hospitalario, roles y especialidades médicas.</p>
+    </div>
+    <span class="badge badge-primary">CONTROL RBAC</span>
+</div>
+
+<div class="case-grid">
+    <div class="grid-col">
+        <div class="panel-card panel-accent-indigo">
+            <h3 style="margin-bottom: 12px;">Personal Registrado en el Sistema</h3>
+            <div class="table-responsive">
+                <table class="table-cases">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Nombre Completo</th>
+                            <th>Rol Asignado</th>
+                            <th>Especialidad</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                            <tr>
+                                <td class="mono-num"><strong>{{ u.username }}</strong></td>
+                                <td>{{ u.full_name }}</td>
+                                <td><span class="badge badge-status">{{ ROLE_LABELS.get(u.role, u.role) }}</span></td>
+                                <td>
+                                    {% if u.specialty %}
+                                        <span class="badge badge-primary">{{ u.specialty }}</span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="status-pill status-discharged">ACTIVO</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-col">
+        <div class="panel-card panel-accent-violet">
+            <h3 style="margin-bottom: 12px;">Registrar Nuevo Personal</h3>
+            <form method="POST" action="{{ url_for('admin.manage_users') }}">
+                <div class="form-group">
+                    <label for="username">Nombre de Usuario:</label>
+                    <input type="text" id="username" name="username" class="form-control" required placeholder="Ej. dr_lopez o nurse2">
+                </div>
+                <div class="form-group">
+                    <label for="password">Contraseña:</label>
+                    <input type="password" id="password" name="password" class="form-control" required placeholder="Contraseña de acceso">
+                </div>
+                <div class="form-group">
+                    <label for="full_name">Nombre Completo y Título:</label>
+                    <input type="text" id="full_name" name="full_name" class="form-control" required placeholder="Ej. Dr. Luis López / Lic. Ana Rojas">
+                </div>
+                <div class="form-group">
+                    <label for="role">Rol en el Sistema:</label>
+                    <select id="role" name="role" class="form-control" required onchange="toggleSpecialtyHint(this.value)">
+                        {% for r in roles %}
+                            <option value="{{ r }}">{{ ROLE_LABELS.get(r, r) }} ({{ r }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" id="specialty_group">
+                    <label for="specialty">Especialidad / Área de Especialización:</label>
+                    <select id="specialty" name="specialty" class="form-control" onchange="toggleCustomSpecialty(this.value)">
+                        <option value="">Sin especialidad específica (General)</option>
+                        <option value="Traumatologia y Ortopedia">Traumatología y Ortopedia</option>
+                        <option value="Cirugia Menor, Quemados y Curaciones">Cirugía Menor, Quemados y Curaciones</option>
+                        <option value="Emergenciologia y Cardiologia">Emergenciología y Cardiología</option>
+                        <option value="Ginecologia y Obstetricia">Ginecología y Obstetricia</option>
+                        <option value="Medicina Interna y Urgencias Generales">Medicina Interna y Urgencias Generales</option>
+                        <option value="Enfermeria de Triaje y Urgencias">Enfermería de Triaje y Urgencias</option>
+                        <option value="otra">Otra especialidad (escribir manualmente)...</option>
+                    </select>
+                </div>
+                <div class="form-group" id="custom_specialty_group" style="display: none;">
+                    <label for="custom_specialty">Especificar Especialidad:</label>
+                    <input type="text" id="custom_specialty" name="custom_specialty" class="form-control" placeholder="Ej. Neurología, Pediatría, Anestesiología...">
+                </div>
+                <div class="form-actions" style="margin-top: 16px;">
+                    <button type="submit" class="btn btn-primary btn-large btn-block">Registrar Personal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleCustomSpecialty(val) {
+    const grp = document.getElementById('custom_specialty_group');
+    const inp = document.getElementById('custom_specialty');
+    if (val === 'otra') {
+        grp.style.display = 'block';
+        inp.required = true;
+    } else {
+        grp.style.display = 'none';
+        inp.required = false;
+        inp.value = '';
+    }
+}
+
+function toggleSpecialtyHint(roleVal) {
+    const sel = document.getElementById('specialty');
+    if (roleVal === 'doctor' && sel && !sel.value) {
+        sel.value = 'Medicina Interna y Urgencias Generales';
+    }
+}
+</script>
+{% endblock %}

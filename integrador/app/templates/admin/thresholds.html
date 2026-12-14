@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Umbrales y Parametros - SITRE{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+    <div>
+        <h2>Administracion de Umbrales Clinicos y de Capacidad</h2>
+        <p class="text-secondary">Todos los parametros del triaje y alertas se configuran en caliente sin alterar codigo fuente.</p>
+    </div>
+    <span class="badge badge-status" style="background-color: #fee2e2; color: #991b1b;">REQUIERE ROL ADMINISTRADOR</span>
+</div>
+
+{% for cat, items in grouped_thresholds.items() %}
+    <div class="panel-card">
+        <h3>Categoria: {{ cat|upper }}</h3>
+        <div class="table-responsive">
+            <table class="table-cases">
+                <thead>
+                    <tr>
+                        <th>Clave de Configuracion</th>
+                        <th>Descripcion Clinica / Operativa</th>
+                        <th>Valor Actual</th>
+                        <th>Unidad</th>
+                        <th>Modificar Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in items %}
+                        <tr>
+                            <td><code>{{ t.config_key }}</code></td>
+                            <td>{{ t.description_es }}</td>
+                            <td><strong>{{ t.value_numeric if t.value_numeric is not none else t.value_text }}</strong></td>
+                            <td>{{ t.unit or '-' }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin.manage_thresholds') }}" style="display: flex; gap: 8px;">
+                                    <input type="hidden" name="threshold_id" value="{{ t.id }}">
+                                    <input type="number" step="0.1" name="value_numeric" value="{{ t.value_numeric }}" style="width: 100px; padding: 4px;" required>
+                                    <button type="submit" class="btn btn-primary" style="font-size: 0.8rem; padding: 4px 10px; min-height: 30px;">Guardar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}
+

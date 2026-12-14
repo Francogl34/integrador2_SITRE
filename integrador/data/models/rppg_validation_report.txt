@@ -1,0 +1,24 @@
+REPORTE DE VALIDACION DE ESTIMACION DE SIGNOS VITALES POR CAMARA (rPPG)
+Metodos Evaluados: POS (Plane-Orthogonal-to-Skin) y CHROM (Chrominance)
+Numero de Ensayos Benchmark: 40
+Rango Evaluado: 50 a 140 lpm
+
+METRICAS METODO POS (PRIMARIO):
+  Error Medio Absoluto (MAE): 0.57 lpm
+  Raiz del Error Cuadratico Medio (RMSE): 0.71 lpm
+  Coeficiente de Correlacion de Pearson: 0.9996
+  SNR Promedio: 11.13 dB
+
+ANALISIS BLAND-ALTMAN (POS vs REFERENCIA):
+  Sesgo Medio (Bias): 0.06 lpm
+  Desviacion Estandar de las Diferencias: 0.71 lpm
+  Limite Superior de Acuerdo (+1.96 SD): 1.44 lpm
+  Limite Inferior de Acuerdo (-1.96 SD): -1.32 lpm
+
+METRICAS METODO CHROM (ALTERNATIVO):
+  Error Medio Absoluto (MAE): 0.57 lpm
+  Raiz del Error Cuadratico Medio (RMSE): 0.71 lpm
+
+ADVERTENCIA CLINICA:
+La frecuencia respiratoria se extrae por modulacion de baja frecuencia y es estrictamente EXPERIMENTAL.
+El sistema NO estima presion arterial ni SpO2 por camara por falta de evidencia de precision clinica confiable.

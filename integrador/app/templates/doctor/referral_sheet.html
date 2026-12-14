@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Formulario de Referencia SUS - Caso {{ case.case_number }} - SITRE{% endblock %}
+
+{% block extra_css %}
+<style>
+.referral-document {
+    background: #ffffff;
+    border: 2px solid #0f172a;
+    border-radius: 8px;
+    padding: 30px;
+    max-width: 900px;
+    margin: 20px auto;
+    font-size: 0.95rem;
+    color: #0f172a;
+}
+
+.ref-header {
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.ref-header h2 {
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.ref-header h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 4px 0 0 0;
+    color: var(--primary-color);
+}
+
+.ref-header p {
+    font-size: 0.85rem;
+    margin: 4px 0 0 0;
+    color: #475569;
+}
+
+.ref-section {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 16px;
+    background-color: #f8fafc;
+}
+
+.ref-section-title {
+    font-weight: 800;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    color: #0f172a;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+}
+
+.ref-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.ref-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+}
+
+.ref-field {
+    margin-bottom: 6px;
+}
+
+.ref-field label {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #475569;
+    display: block;
+}
+
+.ref-field span {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.ref-signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    margin-top: 40px;
+    padding-top: 20px;
+}
+
+.sig-box {
+    border-top: 1px solid #0f172a;
+    text-align: center;
+    padding-top: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+@media print {
+    .app-header, .btn, .no-print {
+        display: none !important;
+    }
+    .referral-document {
+        border: none;
+        padding: 0;
+        margin: 0;
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="no-print" style="max-width: 900px; margin: 10px auto; display: flex; justify-content: space-between; align-items: center;">
+    <a href="{{ url_for('doctor.clinical_view', case_id=case.id) }}" class="btn btn-secondary">Volver a Caso Clinico</a>
+    <div style="display: flex; gap: 10px;">
+        <button onclick="window.print()" class="btn btn-primary">Imprimir Formulario Oficial</button>
+    </div>
+</div>
+
+<div class="referral-document">
+    <div class="ref-header">
+        <h2>Ministerio de Salud y Deportes - Estado Plurinacional de Bolivia</h2>
+        <h3>Sistema Unico de Salud (SUS) - Ley 1152</h3>
+        <p><strong>FORMULARIO OFICIAL DE REFERENCIA DE EMERGENCIAS Y URGENCIAS</strong></p>
+        <p>Red de Salud 1 - Cercado | Servicio Departamental de Salud (SEDES) Cochabamba</p>
+    </div>
+
+    <div class="ref-section">
+        <div class="ref-section-title">1. Datos del Establecimiento Remitente (Origen)</div>
+        <div class="ref-grid-3">
+            <div class="ref-field">
+                <label>Establecimiento de Origen:</label>
+                <span>Centro de Salud Integral Sarcobamba (CSI)</span>
+            </div>
+            <div class="ref-field">
+                <label>Nivel de Atencion:</label>
+                <span>Primer Nivel de Atencion Integral</span>
+            </div>
+            <div class="ref-field">
+                <label>Ubicacion / Distrito:</label>
+                <span>Av. Villavicencio y Av. Thunupa (Distrito 3)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ref-section">
+        <div class="ref-section-title">2. Establecimiento Receptor y Medio de Traslado</div>
+        <div class="ref-grid-2">
+            <div class="ref-field">
+                <label>Hospital de Destino de la Referencia:</label>
+                <span style="color: #0369a1; font-size: 1.05rem;"><strong>{{ case.referral_destination or 'Hospital de Segundo o Tercer Nivel' }}</strong></span>
+            </div>
+            <div class="ref-field">
+                <label>Medio de Transporte Asignado:</label>
+                <span>Ambulancia de Emergencias CSI Sarcobamba (Movil AMB-01)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ref-section">
+        <div class="ref-section-title">3. Identificacion del Paciente y Filiacion</div>
+        <div class="ref-grid-3">
+            <div class="ref-field">
+                <label>Nombre del Paciente:</label>
+                <span>{{ case.patient.get_full_name() }}</span>
+            </div>
+            <div class="ref-field">
+                <label>Documento de Identidad / C.I.:</label>
+                <span>{{ case.patient.national_id or 'No porta documento (Atencion Ley 1152)' }}</span>
+            </div>
+            <div class="ref-field">
+                <label>Edad y Genero:</label>
+                <span>{{ case.patient.age }} años | {{ case.patient.gender }}</span>
+            </div>
+            <div class="ref-field">
+                <label>Codigo SOAPS:</label>
+                <span>{{ case.patient.soaps_code or 'SOAPS-2026-PENDIENTE' }}</span>
+            </div>
+            <div class="ref-field">
+                <label>Adscripcion al SUS:</label>
+                <span>{{ case.patient.sus_code or 'SUS-HABILITADO-LEY1152' }}</span>
+            </div>
+            <div class="ref-field">
+                <label>OTB de Procedencia:</label>
+                <span>{{ case.patient.otb_origin or 'Distrito 3 - Sarcobamba' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ref-section">
+        <div class="ref-section-title">4. Cuadro Clinico, Triaje y Causa de Referencia</div>
+        <div class="ref-grid-2">
+            <div class="ref-field">
+                <label>Nivel de Triaje Asignado (SITRE):</label>
+                <span class="badge badge-status">Nivel {{ case.current_level or '--' }}</span>
+            </div>
+            <div class="ref-field">
+                <label>Motivo de Consulta Inicial:</label>
+                <span>{{ case.patient.consultation_reason or 'Evaluacion de urgencia' }}</span>
+            </div>
+        </div>
+        <div class="ref-field" style="margin-top: 10px;">
+            <label>Justificacion Tecnica de la Referencia:</label>
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 10px; font-weight: 600;">
+                {{ case.referral_reason or case.closure_reason or 'Paciente requiere capacidad resolutiva de segundo/tercer nivel (terapia intensiva, quirofano o especialista de guardia)' }}
+            </div>
+        </div>
+        <div class="ref-field" style="margin-top: 8px;">
+            <small class="text-secondary">
+                Nota Institucional Ley 1152: Como Centro de Salud de Primer Nivel de Atencion Integral, el CSI Sarcobamba no dispone de unidad de terapia intensiva (UTI) ni quirofano quirurgico de alta complejidad, procediendose a la estabilizacion previa al traslado.
+            </small>
+        </div>
+    </div>
+
+    <div class="ref-section">
+        <div class="ref-section-title">5. Estado de Estabilizacion Hemodinamica Previa al Traslado</div>
+        {% if latest_vital %}
+            <div class="ref-grid-3">
+                <div class="ref-field">
+                    <label>Frecuencia Cardiaca:</label>
+                    <span><strong>{{ latest_vital.heart_rate or '--' }}</strong> lpm</span>
+                </div>
+                <div class="ref-field">
+                    <label>Frecuencia Respiratoria:</label>
+                    <span><strong>{{ latest_vital.respiratory_rate or '--' }}</strong> rpm</span>
+                </div>
+                <div class="ref-field">
+                    <label>Saturacion SpO2:</label>
+                    <span><strong>{{ latest_vital.spo2 or '--' }}%</strong></span>
+                </div>
+                <div class="ref-field">
+                    <label>Presion Arterial:</label>
+                    <span><strong>{{ latest_vital.systolic_bp or '--' }}/{{ latest_vital.diastolic_bp or '--' }}</strong> mmHg</span>
+                </div>
+                <div class="ref-field">
+                    <label>Temperatura:</label>
+                    <span>{{ latest_vital.temperature or '--' }} °C</span>
+                </div>
+                <div class="ref-field">
+                    <label>Nivel de Conciencia:</label>
+                    <span>{{ latest_vital.consciousness_label_es }}</span>
+                </div>
+            </div>
+        {% else %}
+            <p class="text-muted">Sin signos vitales registrados en la sesion actual.</p>
+        {% endif %}
+    </div>
+
+    <div class="ref-signatures">
+        <div class="sig-box">
+            Firma y Sello Medico Remitente<br>
+            CSI Sarcobamba - Red 1
+        </div>
+        <div class="sig-box">
+            Personal Enfermeria / Ambulancia<br>
+            Movil AMB-01 de Traslado
+        </div>
+        <div class="sig-box">
+            Recepcion Hospital Destino<br>
+            Fecha, Hora y Sello Medico
+        </div>
+    </div>
+</div>
+{% endblock %}

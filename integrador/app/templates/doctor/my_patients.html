@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Estación Médica - SITRE{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+    <div>
+        <h2>Estación de Trabajo Médica</h2>
+        <p class="text-secondary">
+            Profesional de Área: <strong>{{ current_user.full_name }}</strong>
+            {% if current_user.specialty %} · <span class="badge badge-primary">{{ current_user.specialty }}</span>{% endif %}
+        </p>
+    </div>
+    <span class="chart-pill is-live">Recepción de Alertas de Área Activa</span>
+</div>
+
+<div class="bento-2-1">
+    <div class="grid-col">
+        <div class="panel-card panel-accent-indigo">
+            <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 10px;">
+                <h3>Pacientes Asignados a Mi Área</h3>
+                <span class="badge badge-primary">{{ my_cases|length }} en seguimiento</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table-cases">
+                    <thead>
+                        <tr>
+                            <th>Caso</th>
+                            <th>Paciente</th>
+                            <th>Triaje</th>
+                            <th>Especialidad / Área</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for case in my_cases %}
+                            <tr class="triage-row-{{ case.current_level or 'none' }}">
+                                <td class="mono-num"><strong>{{ case.case_number }}</strong></td>
+                                <td>
+                                    <strong>{{ case.patient.get_full_name() }}</strong> ({{ case.patient.age }} años)
+                                    <div style="font-size: 0.76rem; color: var(--text-muted);">{{ case.patient.consultation_reason or '' }}</div>
+                                </td>
+                                <td>
+                                    <span class="triage-badge triage-level-{{ case.current_level or 'none' }}">
+                                        <span class="triage-dot" aria-hidden="true"></span>
+                                        {{ case.triage_short_label_es }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div style="font-weight: 700; font-size: 0.82rem;">{{ case.assigned_specialty or 'Urgencias' }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ case.destination_area_code or '--' }}</div>
+                                </td>
+                                <td><span class="status-pill status-{{ case.status }}">{{ case.status_label_es }}</span></td>
+                                <td>
+                                    <a href="{{ url_for('doctor.clinical_view', case_id=case.id) }}" class="btn btn-primary" style="font-size: 0.8rem; padding: 5px 12px; min-height: 32px;">Atender</a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="6" class="text-center text-muted">No tiene pacientes asignados en este momento.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel-card panel-accent-amber">
+            <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 10px;">
+                <h3>Otros Pacientes Clasificados en Sala</h3>
+                <span class="badge badge-status">{{ unassigned_triaged|length }} disponibles</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table-cases">
+                    <thead>
+                        <tr>
+                            <th>Caso</th>
+                            <th>Paciente</th>
+                            <th>Triaje</th>
+                            <th>Llegada</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for case in unassigned_triaged %}
+                            <tr class="triage-row-{{ case.current_level or 'none' }}">
+                                <td class="mono-num"><strong>{{ case.case_number }}</strong></td>
+                                <td>{{ case.patient.get_full_name() }} ({{ case.patient.age }} años)</td>
+                                <td>
+                                    <span class="triage-badge triage-level-{{ case.current_level or 'none' }}">
+                                        <span class="triage-dot" aria-hidden="true"></span>
+                                        {{ case.triage_short_label_es }}
+                                    </span>
+                                </td>
+                                <td class="mono-num">{{ case.arrived_at.strftime('%H:%M:%S') if case.arrived_at else '--' }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('doctor.claim_case', case_id=case.id) }}" style="display: inline;">
+                                        <button type="submit" class="btn btn-secondary" style="font-size: 0.8rem; padding: 4px 10px; min-height: 30px;">Tomar Caso</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5" class="text-center text-muted">No hay pacientes sin médico asignado.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <aside class="sticky-side-col" aria-label="Alertas directas asignadas al médico">
+        <div class="panel-card panel-accent-rose">
+            <div class="panel-header" style="margin-bottom: 12px; padding-bottom: 10px;">
+                <h3>Alertas Directas a Mi Área</h3>
+                <span class="badge badge-warning">{{ direct_alerts|length }} nuevas</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;" id="direct-alerts-list">
+                {% for a in direct_alerts %}
+                    <div class="alert alert-danger" id="direct-alert-card-{{ a.id }}" style="flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <span class="alert-type">{{ a.alert_type_label_es|upper }}</span>
+                            {% if a.emergency_case and a.emergency_case.current_level %}
+                            <span class="triage-badge triage-level-{{ a.emergency_case.current_level }}">Nivel {{ a.emergency_case.current_level }}</span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size: 0.84rem; line-height: 1.45;">
+                            {{ a.message_es }}
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            {% if a.case_id %}
+                            <a href="{{ url_for('doctor.clinical_view', case_id=a.case_id) }}" class="btn btn-primary" style="min-height: 30px; padding: 4px 11px; font-size: 0.78rem;">Atender Paciente</a>
+                            {% endif %}
+                            <button type="button" class="btn btn-secondary" style="min-height: 30px; padding: 4px 10px; font-size: 0.77rem;" onclick="window.ackDoctorAlert && window.ackDoctorAlert({{ a.id }})">Marcar Recibida ✓</button>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted" style="font-size: 0.85rem;">No tiene alertas directas pendientes en su área.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}

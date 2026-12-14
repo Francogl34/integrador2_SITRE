@@ -1,0 +1,936 @@
+{% extends "base.html" %}
+
+{% block title %}Detección por Foto y Cámara IA - Caso {{ case.case_number }} - SITRE{% endblock %}
+
+{% block extra_css %}
+<style>
+.camera-container {
+    max-inline-size: 1560px;
+    inline-size: 100%;
+    margin: 0 auto;
+}
+
+.vision-mode-tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.vision-tab-btn {
+    flex: 1 1 260px;
+    padding: 11px 16px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    text-align: left;
+}
+
+.vision-tab-btn:hover {
+    border-color: var(--brand-primary);
+    color: var(--text-primary);
+}
+
+.vision-tab-btn.active,
+.vision-tab-btn[aria-selected="true"] {
+    background: var(--brand-primary);
+    color: #ffffff;
+    border-color: var(--brand-primary);
+}
+
+.scanner-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 16px;
+}
+
+@media (max-width: 920px) {
+    .scanner-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.video-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 360px;
+    margin: 0 auto 14px;
+    background-color: #1e1e1e;
+    border-radius: 9px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-strong);
+}
+
+#video-preview, #lesion-video-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#video-preview {
+    transform: scaleX(-1);
+}
+
+#lesion-photo-canvas,
+#lesion-overlay-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.scan-reticle {
+    position: absolute;
+    width: 270px;
+    height: 200px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.52);
+    border-radius: 8px;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 8px;
+}
+
+.scan-reticle span {
+    background: rgba(18, 22, 26, 0.8);
+    color: #e6eaee;
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 3px 9px;
+    border-radius: 5px;
+}
+
+.face-guide-oval {
+    position: absolute;
+    width: 200px;
+    height: 260px;
+    border: 2px dashed rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+}
+
+.camera-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.progress-bar-container {
+    width: 100%;
+    height: 9px;
+    background-color: var(--bg-subtle);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    border: 1px solid var(--border-color);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--brand-primary);
+    transition: width 0.3s ease;
+}
+
+.dispatch-alert-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px 15px;
+    border-radius: 8px;
+    background: #edf4f0;
+    border: 1px solid #bad3c5;
+    border-left: 4px solid #2d6a4f;
+    color: #1d4533;
+    margin-bottom: 14px;
+}
+
+[data-theme="dark"] .dispatch-alert-banner {
+    background: rgba(45, 106, 79, 0.2);
+    border-color: rgba(45, 106, 79, 0.48);
+    color: #c2e3d3;
+}
+
+.dispatch-alert-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dispatch-alert-title {
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.lesion-diagnosis-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-left: 5px solid var(--brand-primary);
+    border-radius: 9px;
+    padding: 16px 18px;
+}
+
+.telemetry-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.telemetry-item {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    padding: 9px 11px;
+}
+
+.telemetry-item small {
+    display: block;
+    font-size: 0.71rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.telemetry-item strong {
+    font-size: 0.92rem;
+    color: var(--text-primary);
+}
+
+.differential-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 7px;
+}
+
+.differential-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.79rem;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+}
+
+.simulation-box {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 13px;
+    margin-top: 12px;
+}
+
+.preset-pills {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+}
+
+@media (max-width: 560px) {
+    .preset-pills { grid-template-columns: 1fr; }
+}
+
+.preset-btn {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.79rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
+
+.preset-btn:hover {
+    border-color: var(--brand-primary);
+    background: var(--bg-subtle);
+}
+
+.preset-btn small {
+    font-weight: 500;
+    color: var(--text-muted);
+    font-size: 0.71rem;
+}
+
+.results-box {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    padding: 16px;
+    margin-top: 14px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="camera-container">
+    <div class="panel-header">
+        <div>
+            <h2>Triaje Directo por Foto y Cámara IA</h2>
+            <p class="text-secondary">
+                Caso: <strong class="mono-num">{{ case.case_number }}</strong> · Paciente: <strong>{{ case.patient.get_full_name() }}</strong> ({{ case.patient.age }} años)
+            </p>
+        </div>
+        <a href="{{ url_for('admission.case_detail', case_id=case.id) }}" class="btn btn-secondary">← Volver al Caso</a>
+    </div>
+
+    <div class="vision-mode-tabs" role="tablist" aria-label="Modos de visión clínica">
+        <button type="button" class="vision-tab-btn active" id="tab-btn-lesion" role="tab" aria-selected="true" onclick="switchVisionMode('lesion')">
+            1. Detección de Lesión y Asignación Directa de Triaje
+        </button>
+        <button type="button" class="vision-tab-btn" id="tab-btn-rppg" role="tab" aria-selected="false" onclick="switchVisionMode('rppg')">
+            2. Pulso y Respiración sin Contacto (rPPG)
+        </button>
+    </div>
+
+    <div id="vision-panel-lesion" role="tabpanel" aria-labelledby="tab-btn-lesion">
+        <div class="scanner-grid">
+            <div class="panel-card" style="margin-bottom: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                    <h3 style="margin: 0;">Captura Clínica o Radiográfica</h3>
+                    <span id="photo-status-pill" class="chart-pill">Detección IA automática</span>
+                </div>
+
+                <div class="video-wrapper" id="lesion-viewer-box">
+                    <video id="lesion-video-preview" autoplay playsinline muted></video>
+                    <canvas id="lesion-photo-canvas" width="480" height="360" style="display: none;"></canvas>
+                    <canvas id="lesion-overlay-canvas" width="480" height="360"></canvas>
+                    <div class="scan-reticle" id="scan-reticle">
+                        <span>ENCUADRE LA LESIÓN O CARGUE UNA FOTO</span>
+                    </div>
+                </div>
+
+                <!-- Únicamente los botones esenciales -->
+                <div class="camera-controls">
+                    <button type="button" onclick="document.getElementById('lesion-file-input').click()" class="btn btn-primary btn-large">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        Cargar foto
+                    </button>
+                    <button type="button" id="btn-webcam-capture" onclick="captureAndAnalyzeFromWebcam()" class="btn btn-teal btn-large">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        Capturar de Cámara
+                    </button>
+                    <button type="button" id="btn-reset-viewer" onclick="resetLiveCameraFeed()" class="btn btn-secondary" style="display: none;">
+                        Nueva captura
+                    </button>
+                </div>
+
+                <input type="file" id="lesion-file-input" accept="image/*" style="display: none;" onchange="analyzeUploadedFile(this)">
+
+                <details class="vitals-details-toggle" style="margin-top: 10px;">
+                    <summary>Patrones clínicos de prueba (10 clases)</summary>
+                    <div class="preset-pills" style="margin-top: 10px;">
+                        <button type="button" class="preset-btn" style="border-left-color: #2d6a4f;" onclick="runLesionPreset('corte_superficial')">
+                            Corte Superficial<br><small>Nivel 4 · Curación local</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #9e2a2b;" onclick="runLesionPreset('corte_profundo')">
+                            Corte Profundo<br><small>Nivel 2 · Sangrado activo</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #9c7322;" onclick="runLesionPreset('infeccion_purulenta')">
+                            Infección / Pus<br><small>Nivel 3 · Exudado purulento</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #a44a3f;" onclick="runLesionPreset('irritacion_cutanea')">
+                            Irritación / Rash<br><small>Nivel 4 · Dermatitis</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #b5542c;" onclick="runLesionPreset('inflamacion_edema')">
+                            Inflamación / Edema<br><small>Nivel 3 · Flogosis</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #9c4138;" onclick="runLesionPreset('quemadura_termica')">
+                            Quemadura Térmica<br><small>Nivel 3 · Flictenas</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #4a4e69;" onclick="runLesionPreset('hematoma_contusion')">
+                            Hematoma / Contusión<br><small>Nivel 4 · Equimosis</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #8c5e2a;" onclick="runLesionPreset('luxacion_dislocacion')">
+                            Luxación Articular<br><small>Nivel 2 · Traumatología</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #2c5270;" onclick="runLesionPreset('fractura_osea')">
+                            Fractura Ósea (RX)<br><small>Nivel 2 · Traumatología</small>
+                        </button>
+                        <button type="button" class="preset-btn" style="border-left-color: #801b1b;" onclick="runLesionPreset('fractura_expuesta')">
+                            Fractura Expuesta<br><small>Nivel 1 · Reanimación</small>
+                        </button>
+                    </div>
+                </details>
+            </div>
+
+            <div class="panel-card" style="margin-bottom: 0;">
+                <h3 style="margin-bottom: 12px;">Clasificación Automática y Alerta a Especialista</h3>
+
+                <div id="lesion-empty-state" style="padding: 40px 20px; text-align: center; background: var(--bg-subtle); border-radius: 9px; border: 1px dashed var(--border-strong);">
+                    <strong style="display: block; font-size: 0.98rem; color: var(--text-primary); margin-bottom: 6px;">
+                        Listo para Clasificar y Derivar
+                    </strong>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); max-width: 430px; margin: 0 auto;">
+                        Al <strong>Cargar foto</strong> o <strong>Capturar de Cámara</strong>, el sistema detecta la urgencia, asigna directamente el Nivel Manchester al caso y envía la alerta inmediata al médico especialista disponible.
+                    </p>
+                </div>
+
+                <div id="lesion-result-box" style="display: none;">
+                    <div id="auto-dispatch-banner" class="dispatch-alert-banner">
+                        <div class="dispatch-alert-head">
+                            <span class="dispatch-alert-title">✓ Triaje Asignado y Alerta Enviada al Especialista</span>
+                            <span id="dispatch-level-badge" class="triage-badge triage-level-3">--</span>
+                        </div>
+                        <div style="font-size: 0.86rem; line-height: 1.45;">
+                            <strong>Médico notificado:</strong> <span id="dispatch-doctor-name">--</span> (<span id="dispatch-specialty">--</span>)<br>
+                            <strong>Área asignada:</strong> <span id="dispatch-area-name">--</span>
+                        </div>
+                    </div>
+
+                    <div id="lesion-diagnosis-card" class="lesion-diagnosis-card">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px;">
+                            <div>
+                                <small style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Hallazgo Clínico Detectado</small>
+                                <h3 id="res-lesion-title" style="font-size: 1.15rem; color: var(--text-primary); margin: 2px 0;">--</h3>
+                            </div>
+                            <span id="res-lesion-confidence" class="badge badge-primary mono-num">Confianza: --%</span>
+                        </div>
+
+                        <p style="font-size: 0.86rem; margin-bottom: 5px;">
+                            <strong>Compromiso:</strong> <span id="res-lesion-depth-cat">--</span>
+                        </p>
+                        <p style="font-size: 0.85rem; margin-bottom: 8px;">
+                            <strong>Sangrado:</strong> <span id="res-lesion-bleeding" class="badge badge-status">--</span>
+                        </p>
+
+                        <div class="telemetry-mini-grid">
+                            <div class="telemetry-item">
+                                <small>Profundidad Estimada</small>
+                                <strong id="res-lesion-depth-mm" class="mono-num">-- mm</strong>
+                            </div>
+                            <div class="telemetry-item">
+                                <small>Extensión en ROI</small>
+                                <strong id="res-lesion-area" class="mono-num">-- cm²</strong>
+                            </div>
+                            <div class="telemetry-item">
+                                <small>Nivel Asignado</small>
+                                <strong id="res-lesion-level">--</strong>
+                            </div>
+                            <div class="telemetry-item">
+                                <small>Unidad CSI Sarcobamba</small>
+                                <strong id="res-lesion-area-code">--</strong>
+                            </div>
+                        </div>
+
+                        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 7px; padding: 11px; margin-top: 8px;">
+                            <strong style="display: block; font-size: 0.8rem; color: var(--text-primary); margin-bottom: 3px;">
+                                Conducta Clínica Sugerida (Ley 1152 SUS):
+                            </strong>
+                            <p id="res-lesion-protocol" style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin: 0;">--</p>
+                        </div>
+
+                        <div id="differential-box" style="margin-top: 10px; display: none;">
+                            <small style="font-size: 0.71rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Diagnóstico Diferencial IA (Top 3)</small>
+                            <div id="differential-list" class="differential-list"></div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+                        <a href="{{ url_for('admission.case_detail', case_id=case.id) }}" class="btn btn-primary btn-large" style="flex: 1 1 200px;">
+                            Ver Ficha del Caso Clasificado →
+                        </a>
+                        <a href="{{ url_for('board.index') }}" class="btn btn-secondary btn-large" style="flex: 1 1 180px;">
+                            Ir al Monitor de Triaje
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="vision-panel-rppg" role="tabpanel" aria-labelledby="tab-btn-rppg" hidden>
+        <div class="panel-card">
+            <h3 style="margin-bottom: 10px; text-align: center;">Estimación Facial de Frecuencia Cardíaca y Respiratoria (rPPG)</h3>
+            <div class="video-wrapper">
+                <video id="video-preview" autoplay playsinline muted></video>
+                <div class="face-guide-oval"></div>
+            </div>
+
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar-fill"></div>
+            </div>
+
+            <div id="status-text" style="font-weight: 700; margin-bottom: 14px; text-align: center;">
+                Enfoque el rostro del paciente dentro de la elipse guía y presione Iniciar Grabación.
+            </div>
+
+            <div class="camera-controls">
+                <button id="btn-start" onclick="startCapture()" class="btn btn-primary btn-large">Iniciar Grabación (25s)</button>
+                <button id="btn-stop" onclick="stopCapture()" class="btn btn-secondary btn-large" disabled>Cancelar</button>
+            </div>
+
+            <div class="simulation-box">
+                <h4>Simulación rPPG (Pruebas sin Cámara)</h4>
+                <div class="form-row" style="margin-top: 8px;">
+                    <div class="form-group col-half">
+                        <label for="sim-hr">FC Objetivo (lpm):</label>
+                        <input type="number" id="sim-hr" class="form-control" value="78">
+                    </div>
+                    <div class="form-group col-half">
+                        <label for="sim-rr">FR Objetivo (rpm):</label>
+                        <input type="number" id="sim-rr" class="form-control" value="16">
+                    </div>
+                </div>
+                <div class="form-check-group">
+                    <input type="checkbox" id="sim-low-quality">
+                    <label for="sim-low-quality">Simular señal de baja calidad (SNR degradado)</label>
+                </div>
+                <button onclick="runSimulation()" class="btn btn-primary btn-block">Ejecutar Estimación rPPG Simulada</button>
+            </div>
+
+            <div id="results-section" class="results-box" style="display: none;">
+                <h3>Resultado de Estimación por Cámara rPPG</h3>
+                <div id="results-content"></div>
+
+                <div id="apply-form-container" style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+                    <h4>Completar Signos Complementarios:</h4>
+                    <div class="form-row" style="margin-top: 8px;">
+                        <div class="form-group col-half">
+                            <label for="manual-sbp">Presión Sistólica (mmHg):</label>
+                            <input type="number" id="manual-sbp" class="form-control" value="120" required>
+                        </div>
+                        <div class="form-group col-half">
+                            <label for="manual-spo2">Saturación SpO₂ (%):</label>
+                            <input type="number" id="manual-spo2" class="form-control" value="97" min="50" max="100" required>
+                        </div>
+                    </div>
+                    <button onclick="applyVitals({{ case.id }})" class="btn btn-primary btn-large btn-block">Guardar Signos y Clasificar Caso</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let mediaStream = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let countdownInterval = null;
+let currentEstimatedData = null;
+
+async function initCamera() {
+    try {
+        if (mediaStream) {
+            mediaStream.getTracks().forEach(t => t.stop());
+        }
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 480, facingMode: { ideal: "environment" } },
+            audio: false
+        });
+        const v1 = document.getElementById('video-preview');
+        const v2 = document.getElementById('lesion-video-preview');
+        if (v1) v1.srcObject = mediaStream;
+        if (v2) v2.srcObject = mediaStream;
+    } catch (e) {
+        const st = document.getElementById('status-text');
+        if (st) st.textContent = "Cámara web no detectada; utilice Cargar foto o el simulador.";
+    }
+}
+
+function setViewerStatus(text, isLive) {
+    const pill = document.getElementById('photo-status-pill');
+    if (!pill) return;
+    pill.textContent = text;
+    if (isLive) pill.classList.add('is-live');
+    else pill.classList.remove('is-live');
+}
+
+function switchVisionMode(mode) {
+    const lesionPanel = document.getElementById('vision-panel-lesion');
+    const rppgPanel = document.getElementById('vision-panel-rppg');
+    const btnLesion = document.getElementById('tab-btn-lesion');
+    const btnRppg = document.getElementById('tab-btn-rppg');
+
+    if (mode === 'lesion') {
+        lesionPanel.hidden = false;
+        lesionPanel.style.display = 'block';
+        rppgPanel.hidden = true;
+        rppgPanel.style.display = 'none';
+        btnLesion.classList.add('active');
+        btnLesion.setAttribute('aria-selected', 'true');
+        btnRppg.classList.remove('active');
+        btnRppg.setAttribute('aria-selected', 'false');
+    } else {
+        lesionPanel.hidden = true;
+        lesionPanel.style.display = 'none';
+        rppgPanel.hidden = false;
+        rppgPanel.style.display = 'block';
+        btnLesion.classList.remove('active');
+        btnLesion.setAttribute('aria-selected', 'false');
+        btnRppg.classList.add('active');
+        btnRppg.setAttribute('aria-selected', 'true');
+    }
+}
+
+function resetLiveCameraFeed() {
+    const photoCanvas = document.getElementById('lesion-photo-canvas');
+    const overlayCanvas = document.getElementById('lesion-overlay-canvas');
+    const video = document.getElementById('lesion-video-preview');
+    const resetBtn = document.getElementById('btn-reset-viewer');
+    if (photoCanvas) {
+        photoCanvas.getContext('2d').clearRect(0, 0, photoCanvas.width, photoCanvas.height);
+        photoCanvas.style.display = 'none';
+    }
+    if (overlayCanvas) {
+        overlayCanvas.getContext('2d').clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    }
+    if (video) video.style.visibility = 'visible';
+    if (resetBtn) resetBtn.style.display = 'none';
+    document.getElementById('scan-reticle').style.display = 'flex';
+    setViewerStatus('Detección IA automática', false);
+}
+
+function drawImageContainToPhotoCanvas(img) {
+    const photoCanvas = document.getElementById('lesion-photo-canvas');
+    const video = document.getElementById('lesion-video-preview');
+    const ctx = photoCanvas.getContext('2d');
+    const cw = photoCanvas.width;
+    const ch = photoCanvas.height;
+
+    ctx.fillStyle = '#1e1e1e';
+    ctx.fillRect(0, 0, cw, ch);
+
+    const iw = img.naturalWidth || img.width || cw;
+    const ih = img.naturalHeight || img.height || ch;
+    const scale = Math.min(cw / iw, ch / ih);
+    const dw = Math.round(iw * scale);
+    const dh = Math.round(ih * scale);
+    const dx = Math.round((cw - dw) / 2);
+    const dy = Math.round((ch - dh) / 2);
+
+    ctx.drawImage(img, dx, dy, dw, dh);
+    photoCanvas.style.display = 'block';
+    if (video) video.style.visibility = 'hidden';
+    const resetBtn = document.getElementById('btn-reset-viewer');
+    if (resetBtn) resetBtn.style.display = 'inline-flex';
+    return photoCanvas.toDataURL('image/jpeg', 0.95);
+}
+
+async function captureAndAnalyzeFromWebcam() {
+    const video = document.getElementById('lesion-video-preview');
+    if (!mediaStream || !video.videoWidth) {
+        await initCamera();
+    }
+    if (!mediaStream || !video.videoWidth) {
+        alert("No se detectó una cámara web activa en este equipo. Use el botón Cargar foto.");
+        return;
+    }
+
+    const photoCanvas = document.getElementById('lesion-photo-canvas');
+    const overlayCanvas = document.getElementById('lesion-overlay-canvas');
+    photoCanvas.getContext('2d').drawImage(video, 0, 0, photoCanvas.width, photoCanvas.height);
+    photoCanvas.style.display = 'block';
+    video.style.visibility = 'hidden';
+    overlayCanvas.getContext('2d').clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    const resetBtn = document.getElementById('btn-reset-viewer');
+    if (resetBtn) resetBtn.style.display = 'inline-flex';
+
+    const dataUrl = photoCanvas.toDataURL('image/jpeg', 0.95);
+    setViewerStatus('Clasificando y alertando...', true);
+    sendLesionRequest({ image_base64: dataUrl, mode_hint: 'auto', auto_assign: true }, false);
+}
+
+function analyzeUploadedFile(inputEl) {
+    if (!inputEl.files || !inputEl.files[0]) return;
+    const file = inputEl.files[0];
+    if (!file.type.startsWith('image/')) {
+        alert('Seleccione un archivo de foto válido (JPG, PNG, WebP).');
+        inputEl.value = '';
+        return;
+    }
+
+    setViewerStatus('Analizando foto y derivando...', true);
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+            const overlayCanvas = document.getElementById('lesion-overlay-canvas');
+            overlayCanvas.getContext('2d').clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+            const dataUrl = drawImageContainToPhotoCanvas(img);
+            sendLesionRequest({ image_base64: dataUrl, mode_hint: 'auto', auto_assign: true }, false);
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    inputEl.value = '';
+}
+
+function runLesionPreset(presetName) {
+    setViewerStatus('Clasificando y alertando...', true);
+    sendLesionRequest({ preset: presetName, auto_assign: true }, true);
+}
+
+function sendLesionRequest(payload, drawPreviewFromServer) {
+    document.getElementById('scan-reticle').style.display = 'none';
+    fetch('/rppg/analyze-lesion/{{ case.id }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(resp => {
+        if (resp.status !== 'success') {
+            setViewerStatus('Error en análisis', false);
+            alert(resp.message || 'Error al analizar la foto.');
+            return;
+        }
+        const data = resp.data;
+        setViewerStatus('Nivel ' + (data.auto_triage ? data.auto_triage.final_level : data.suggested_triage_level) + ' asignado · Alerta enviada', true);
+
+        const photoCanvas = document.getElementById('lesion-photo-canvas');
+        const overlayCanvas = document.getElementById('lesion-overlay-canvas');
+        const oCtx = overlayCanvas.getContext('2d');
+        oCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+        if (drawPreviewFromServer && data.preview_image_base64) {
+            const img = new Image();
+            img.onload = function () {
+                drawImageContainToPhotoCanvas(img);
+                oCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+                drawAiHudOverlay(oCtx, data);
+            };
+            img.src = data.preview_image_base64;
+        } else {
+            if (photoCanvas) photoCanvas.style.display = 'block';
+            drawAiHudOverlay(oCtx, data);
+        }
+
+        renderLesionDiagnosis(data);
+    })
+    .catch(() => setViewerStatus('Error de conexión', false));
+}
+
+function drawAiHudOverlay(ctx, data) {
+    const [bx, by, bw, bh] = data.bbox || [120, 90, 240, 180];
+    const color = data.hud_color || '#1f4e54';
+
+    if (data.contour_points && data.contour_points.length > 2) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(data.contour_points[0][0], data.contour_points[0][1]);
+        for (let i = 1; i < data.contour_points.length; i++) {
+            ctx.lineTo(data.contour_points[i][0], data.contour_points[i][1]);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 1.75;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fill();
+        ctx.restore();
+    }
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = color;
+    const labelText = `${data.title_es.toUpperCase()} (${data.confidence_percent}%)`;
+    ctx.font = '700 10.5px Inter, system-ui, sans-serif';
+    const textW = Math.min(460, ctx.measureText(labelText).width + 16);
+    const labelX = Math.max(4, Math.min(bx, 476 - textW));
+    const labelY = by >= 26 ? by : Math.min(354, by + bh + 22);
+    ctx.fillRect(labelX, labelY - 21, textW, 21);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(labelText, labelX + 8, labelY - 7);
+    ctx.restore();
+}
+
+function renderLesionDiagnosis(data) {
+    document.getElementById('lesion-empty-state').style.display = 'none';
+    document.getElementById('lesion-result-box').style.display = 'block';
+
+    const autoTriage = data.auto_triage || {};
+    const routing = autoTriage.routing || {};
+    const finalLevel = autoTriage.final_level || data.suggested_triage_level;
+    const levelLabel = autoTriage.triage_label_es || data.suggested_level_label_es;
+
+    const lvlBadge = document.getElementById('dispatch-level-badge');
+    if (lvlBadge) {
+        lvlBadge.className = `triage-badge triage-level-${finalLevel}`;
+        lvlBadge.textContent = levelLabel;
+    }
+    document.getElementById('dispatch-doctor-name').textContent = routing.doctor_name || data.recommended_doctor_name || 'Médico de Guardia';
+    document.getElementById('dispatch-specialty').textContent = routing.specialty || data.recommended_specialty || 'Urgencias';
+    document.getElementById('dispatch-area-name').textContent = routing.area_name || data.recommended_area_name || data.recommended_area_code;
+
+    const card = document.getElementById('lesion-diagnosis-card');
+    card.style.borderLeftColor = data.hud_color || '#1f4e54';
+
+    document.getElementById('res-lesion-title').textContent = data.title_es;
+    document.getElementById('res-lesion-confidence').textContent = `Confianza IA: ${data.confidence_percent}%`;
+    document.getElementById('res-lesion-depth-cat').textContent = data.depth_category_es;
+    const bleedEl = document.getElementById('res-lesion-bleeding');
+    if (bleedEl) {
+        bleedEl.textContent = data.bleeding_status_es || 'Sin sangrado abierto aparente';
+        bleedEl.style.backgroundColor = data.bleeding_level === 'alto' ? '#f7eded' : (data.bleeding_level === 'leve' ? '#f8f4e8' : '#edf4f0');
+        bleedEl.style.color = data.bleeding_level === 'alto' ? '#8c2526' : (data.bleeding_level === 'leve' ? '#785816' : '#21503b');
+    }
+    document.getElementById('res-lesion-depth-mm').textContent =
+        data.estimated_depth_mm > 0 ? `${data.estimated_depth_mm} mm` : 'Estructural / Articular';
+    document.getElementById('res-lesion-area').textContent = `${data.estimated_area_cm2} cm²`;
+    document.getElementById('res-lesion-level').textContent = levelLabel;
+    document.getElementById('res-lesion-area-code').textContent = routing.area_name || data.recommended_area_name || data.recommended_area_code;
+    document.getElementById('res-lesion-protocol').textContent = data.sarcobamba_protocol_es;
+
+    const diffBox = document.getElementById('differential-box');
+    const diffList = document.getElementById('differential-list');
+    if (diffBox && diffList && Array.isArray(data.top_predictions) && data.top_predictions.length > 0) {
+        diffList.innerHTML = data.top_predictions.map(item =>
+            `<div class="differential-item"><span>${item.title_es}</span><strong class="mono-num">${item.probability}%</strong></div>`
+        ).join('');
+        diffBox.style.display = 'block';
+    } else if (diffBox) {
+        diffBox.style.display = 'none';
+    }
+}
+
+function startCapture() {
+    if (!mediaStream) {
+        alert("Cámara no disponible. Utilice el modo de simulación.");
+        return;
+    }
+    recordedChunks = [];
+    document.getElementById('btn-start').disabled = true;
+    document.getElementById('btn-stop').disabled = false;
+    document.getElementById('results-section').style.display = 'none';
+
+    mediaRecorder = new MediaRecorder(mediaStream, { mimeType: 'video/webm' });
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = uploadVideo;
+    mediaRecorder.start();
+
+    let timeLeft = 25;
+    const progressBar = document.getElementById('progress-bar');
+    const statusText = document.getElementById('status-text');
+
+    countdownInterval = setInterval(() => {
+        timeLeft--;
+        progressBar.style.width = (((25 - timeLeft) / 25) * 100) + '%';
+        statusText.textContent = `Grabando video facial... ${timeLeft}s restantes.`;
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            mediaRecorder.stop();
+            statusText.textContent = "Procesando señal rPPG...";
+            document.getElementById('btn-start').disabled = false;
+            document.getElementById('btn-stop').disabled = true;
+        }
+    }, 1000);
+}
+
+function stopCapture() {
+    if (countdownInterval) clearInterval(countdownInterval);
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    document.getElementById('progress-bar').style.width = '0%';
+    document.getElementById('status-text').textContent = "Captura cancelada.";
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').disabled = true;
+}
+
+function uploadVideo() {
+    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    const formData = new FormData();
+    formData.append('video', blob, 'capture.webm');
+    formData.append('method', 'pos');
+
+    fetch('/rppg/process-video/{{ case.id }}', { method: 'POST', body: formData })
+    .then(res => res.json())
+    .then(data => displayResults(data.data))
+    .catch(err => { document.getElementById('status-text').textContent = "Error: " + err; });
+}
+
+function runSimulation() {
+    const hr = document.getElementById('sim-hr').value;
+    const rr = document.getElementById('sim-rr').value;
+    const lowQ = document.getElementById('sim-low-quality').checked;
+    document.getElementById('status-text').textContent = "Procesando señal simulada...";
+    fetch('/rppg/process-simulation/{{ case.id }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target_hr: hr, target_rr: rr, simulate_low_quality: lowQ })
+    })
+    .then(res => res.json())
+    .then(data => displayResults(data.data));
+}
+
+function displayResults(data) {
+    const section = document.getElementById('results-section');
+    const content = document.getElementById('results-content');
+    const statusText = document.getElementById('status-text');
+    section.style.display = 'block';
+    currentEstimatedData = data;
+
+    if (!data.is_valid) {
+        statusText.textContent = data.error_message;
+        content.innerHTML = `<div class="alert alert-danger"><strong>CALIDAD INSUFICIENTE:</strong> ${data.error_message} (SNR: ${data.signal_quality_snr_db} dB)</div>`;
+        document.getElementById('apply-form-container').style.display = 'none';
+    } else {
+        statusText.textContent = "Señal válida procesada.";
+        content.innerHTML = `
+            <div class="alert alert-success"><strong>SEÑAL VÁLIDA:</strong> SNR ${data.signal_quality_snr_db} dB.</div>
+            <table class="table-vitals">
+                <tr><th>Frecuencia Cardíaca:</th><td><strong class="mono-num">${data.heart_rate}</strong> lpm</td></tr>
+                <tr><th>Frecuencia Respiratoria:</th><td><strong class="mono-num">${data.respiratory_rate_experimental}</strong> rpm</td></tr>
+            </table>
+        `;
+        document.getElementById('apply-form-container').style.display = 'block';
+    }
+}
+
+function applyVitals(caseId) {
+    if (!currentEstimatedData || !currentEstimatedData.is_valid) return;
+    const payload = {
+        heart_rate: currentEstimatedData.heart_rate,
+        respiratory_rate_experimental: currentEstimatedData.respiratory_rate_experimental,
+        signal_quality_snr_db: currentEstimatedData.signal_quality_snr_db,
+        manual_systolic_bp: parseFloat(document.getElementById('manual-sbp').value),
+        manual_diastolic_bp: 80.0,
+        manual_spo2: parseFloat(document.getElementById('manual-spo2').value),
+        manual_temperature: 36.6,
+        manual_consciousness: "alert",
+        manual_on_oxygen: false
+    };
+    fetch(`/rppg/apply/${caseId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') window.location.href = `/admission/case/${caseId}`;
+        else alert("Error: " + data.message);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initCamera);
+</script>
+{% endblock %}

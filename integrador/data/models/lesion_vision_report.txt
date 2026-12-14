@@ -1,0 +1,48 @@
+REPORTE DE ENTRENAMIENTO - IA DE VISION COMPUTACIONAL DE LESIONES (SITRE v4 - 10 CLASES)
+Arquitectura: Soft-Voting Ensemble (HistGradientBoosting + RandomForest + ExtraTrees + MLP)
+Muestras Totales Extraidas con OpenCV: 4200 (420 por clase x 10 clases)
+Vector de Caracteristicas: 32 descriptores HSV/LAB/Canny/Hough/Morfologia
+Exactitud Validacion Cruzada 5-Fold: 99.40% (+/- 0.21%)
+Exactitud Conjunto de Prueba (20%): 99.52%
+
+VERIFICACION EN PATRONES CANONICOS:
+  - corte_superficial -> pred=corte_superficial (100.0%)
+  - corte_profundo -> pred=corte_profundo (99.7%)
+  - infeccion_purulenta -> pred=infeccion_purulenta (99.8%)
+  - irritacion_cutanea -> pred=irritacion_cutanea (98.6%)
+  - inflamacion_edema -> pred=inflamacion_edema (99.1%)
+  - quemadura_termica -> pred=quemadura_termica (99.3%)
+  - hematoma_contusion -> pred=hematoma_contusion (99.9%)
+  - luxacion_dislocacion -> pred=luxacion_dislocacion (98.3%)
+  - fractura_osea -> pred=fractura_osea (99.7%)
+  - fractura_expuesta -> pred=fractura_expuesta (100.0%)
+
+MATRIZ DE CONFUSION:
+[[84  0  0  0  0  0  0  0  0  0]
+ [ 0 84  0  0  0  0  0  0  0  0]
+ [ 0  0 81  0  2  1  0  0  0  0]
+ [ 0  0  0 84  0  0  0  0  0  0]
+ [ 0  0  0  0 83  1  0  0  0  0]
+ [ 0  0  0  0  0 84  0  0  0  0]
+ [ 0  0  0  0  0  0 84  0  0  0]
+ [ 0  0  0  0  0  0  0 84  0  0]
+ [ 0  0  0  0  0  0  0  0 84  0]
+ [ 0  0  0  0  0  0  0  0  0 84]]
+
+REPORTE DE CLASIFICACION:
+                      precision    recall  f1-score   support
+
+   corte_superficial       1.00      1.00      1.00        84
+      corte_profundo       1.00      1.00      1.00        84
+ infeccion_purulenta       1.00      0.96      0.98        84
+  irritacion_cutanea       1.00      1.00      1.00        84
+   inflamacion_edema       0.98      0.99      0.98        84
+   quemadura_termica       0.98      1.00      0.99        84
+  hematoma_contusion       1.00      1.00      1.00        84
+luxacion_dislocacion       1.00      1.00      1.00        84
+       fractura_osea       1.00      1.00      1.00        84
+   fractura_expuesta       1.00      1.00      1.00        84
+
+            accuracy                           1.00       840
+           macro avg       1.00      1.00      1.00       840
+        weighted avg       1.00      1.00      1.00       840

@@ -1,0 +1,27 @@
+REPORTE DE METRICAS DEL MODELO DE APRENDIZAJE AUTOMATICO DE TRIAJE
+Modelo: GradientBoostingClassifier (scikit-learn)
+Dataset: 10,000 pacientes sinteticos de emergencia
+
+MATRIZ DE CONFUSION:
+[[190   0   0   0   0]
+ [  0 407   0   0   0]
+ [  0   0 702   0   0]
+ [  0   0   0 480  26]
+ [  0   0   0  13 182]]
+
+REPORTE DE CLASIFICACION:
+              precision    recall  f1-score   support
+
+           1       1.00      1.00      1.00       190
+           2       1.00      1.00      1.00       407
+           3       1.00      1.00      1.00       702
+           4       0.97      0.95      0.96       506
+           5       0.88      0.93      0.90       195
+
+    accuracy                           0.98      2000
+   macro avg       0.97      0.98      0.97      2000
+weighted avg       0.98      0.98      0.98      2000
+
+TASA DE SUB-TRIAJE EN DATOS CRUDOS DE PRUEBA: 1.30%
+NOTA DE SEGURIDAD ARQUITECTONICA: El motor de triaje implementa la regla dura
+de seguridad donde el nivel ML nunca puede rebajar la urgencia asignada por reglas o NEWS2.

@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SITRE | Sistema Inteligente de Triaje y Recursos de Emergencia{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("sitre-theme");
+                if (saved === "dark" || saved === "light") {
+                    document.documentElement.setAttribute("data-theme", saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v=10.0">
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    {% set ep = request.endpoint or '' %}
+    <div class="ehr-shell">
+        <div class="ehr-backdrop" id="ehrBackdrop" onclick="toggleEhrSidebar(false)"></div>
+
+        <aside class="ehr-sidebar app-header" id="ehrSidebar" aria-label="Navegación clínica principal">
+            <div class="ehr-brand">
+                <a href="{{ url_for('portal') }}" class="ehr-brand-link">
+                    <span class="ehr-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"></polyline>
+                        </svg>
+                    </span>
+                    <span class="ehr-brand-copy">
+                        <strong>SITRE</strong>
+                        <small>CSI Sarcobamba · Red 1</small>
+                    </span>
+                </a>
+            </div>
+
+            {% if not current_user.is_authenticated or current_user.role in ['nurse', 'admin'] %}
+            <div class="ehr-primary-action">
+                <a href="{{ url_for('admission.new_admission') }}" class="ehr-cta-btn">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>Nueva Admisión</span>
+                </a>
+            </div>
+            {% endif %}
+
+            <nav class="ehr-nav">
+                <div class="ehr-nav-section">Operación de Urgencias</div>
+                <a href="{{ url_for('portal') }}" class="ehr-nav-item {% if ep == 'portal' %}is-active{% endif %}" {% if ep == 'portal' %}aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span>Resumen del Centro</span>
+                </a>
+                <a href="{{ url_for('board.index') }}" class="ehr-nav-item {% if ep.startswith('board.') %}is-active{% endif %}" {% if ep.startswith('board.') %}aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    <span>Monitor de Triaje</span>
+                </a>
+                <a href="{{ url_for('admission.list_cases') }}" class="ehr-nav-item {% if ep.startswith('admission.') and ep != 'admission.new_admission' %}is-active{% endif %}" {% if ep == 'admission.list_cases' %}aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+                    <span>Registro de Casos</span>
+                </a>
+                <a href="{{ url_for('resources.capacity_board') }}" class="ehr-nav-item {% if ep.startswith('resources.') %}is-active{% endif %}" {% if ep.startswith('resources.') %}aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                    <span>Camas y Equipos</span>
+                </a>
+
+                {% if current_user.is_authenticated and current_user.role in ['doctor', 'director', 'admin'] %}
+                <div class="ehr-nav-section">Gestión Clínica</div>
+                {% if current_user.role in ['doctor', 'admin'] %}
+                <a href="{{ url_for('doctor.my_patients') }}" class="ehr-nav-item {% if ep.startswith('doctor.') %}is-active{% endif %}" {% if ep.startswith('doctor.') %}aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+                    <span>Estación Médica</span>
+                </a>
+                {% endif %}
+                {% if current_user.role in ['director', 'admin'] %}
+                <a href="{{ url_for('analytics.director_dashboard') }}" class="ehr-nav-item {% if ep.startswith('analytics.') %}is-active{% endif %}" {% if ep.startswith('analytics.') %}aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    <span>Indicadores Dirección</span>
+                </a>
+                {% endif %}
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                <div class="ehr-nav-section">Configuración</div>
+                <a href="{{ url_for('admin.manage_thresholds') }}" class="ehr-nav-item {% if ep == 'admin.manage_thresholds' %}is-active{% endif %}">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                    <span>Umbrales Clínicos</span>
+                </a>
+                <a href="{{ url_for('admin.manage_users') }}" class="ehr-nav-item {% if ep == 'admin.manage_users' %}is-active{% endif %}">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Personal y Roles</span>
+                </a>
+                <a href="{{ url_for('admin.view_audit_log') }}" class="ehr-nav-item {% if ep == 'admin.view_audit_log' %}is-active{% endif %}">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Bitácora de Auditoría</span>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="ehr-sidebar-footer">
+                {% if current_user.is_authenticated %}
+                <div class="ehr-user-card">
+                    <div class="ehr-user-avatar" aria-hidden="true">{{ current_user.full_name[:1]|upper }}</div>
+                    <div class="ehr-user-meta">
+                        <strong>{{ current_user.full_name }}</strong>
+                        <small>{{ current_user.specialty or ROLE_LABELS.get(current_user.role, current_user.role) }}</small>
+                    </div>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="ehr-logout-btn">Cerrar sesión</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="ehr-cta-btn">Iniciar Sesión</a>
+                {% endif %}
+            </div>
+        </aside>
+
+        <div class="ehr-workspace">
+            <header class="ehr-topbar">
+                <div class="ehr-topbar-left">
+                    <button type="button" class="ehr-menu-btn" onclick="toggleEhrSidebar(true)" aria-label="Abrir menú lateral">
+                        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <div class="ehr-facility-crumb">
+                        <span class="ehr-status-dot" aria-hidden="true"></span>
+                        <span class="ehr-facility-name">Centro de Salud Integral Sarcobamba</span>
+                        <span class="ehr-crumb-sep">·</span>
+                        <span class="ehr-facility-meta">Primer Nivel SUS (Ley 1152) · Cochabamba</span>
+                    </div>
+                </div>
+
+                <div class="ehr-topbar-right">
+                    {% if current_user.is_authenticated and current_user.role in ['doctor', 'admin'] %}
+                    <div class="doc-bell-wrap" id="docBellWrap">
+                        <button type="button" class="doc-bell-btn" id="doctorAlertBellBtn" aria-expanded="false" aria-label="Alertas médicas asignadas">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            <span>Alertas Área</span>
+                            <span class="doc-bell-badge" id="doctorAlertCountBadge" style="display: none;">0</span>
+                        </button>
+                        <div class="doc-alert-drawer" id="doctorAlertDrawer" hidden>
+                            <div class="doc-alert-drawer-head">
+                                <strong>Alertas Asignadas a Su Área</strong>
+                                <a href="{{ url_for('doctor.my_patients') }}">Estación Médica →</a>
+                            </div>
+                            <div class="doc-alert-drawer-list" id="doctorAlertDrawerList">
+                                <div class="doc-alert-empty">No tiene alertas pendientes en su área.</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <span class="ehr-clock-pill mono-num" id="globalTopClock">--:--:--</span>
+                    <button type="button" id="themeToggleBtn" class="theme-toggle-btn" title="Alternar modo de iluminación" aria-label="Cambiar modo de iluminación">
+                        <span class="theme-icon-sun" aria-hidden="true">☀</span>
+                        <span class="theme-icon-moon" aria-hidden="true">☾</span>
+                        <span id="themeToggleLabel">Modo Noche</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Tarjeta flotante de alerta directa al médico del área -->
+            <div id="doctorFloatingToast" class="doc-floating-toast" role="alert" aria-live="assertive" style="display: none;"></div>
+
+            <main class="main-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="alerts-container" role="status" aria-live="polite">
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <span class="alert-type">{{ category|upper }}</span>
+                        <span class="alert-text">{{ message }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                {% if error_message %}
+                <div class="alert alert-danger" role="alert">
+                    <span class="alert-type">ERROR</span>
+                    <span class="alert-text">{{ error_message }}</span>
+                </div>
+                {% endif %}
+
+                {% block content %}
+                <div class="welcome-box">
+                    <h2>Bienvenido a SITRE Bolivia</h2>
+                    <p>Estación clínica de soporte a la decisión en triaje hospitalario, visión computacional de lesiones, signos vitales rPPG y gestión de recursos en tiempo real.</p>
+                    {% if not current_user.is_authenticated %}
+                    <p><a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-large">Ingresar al Sistema SITRE</a></p>
+                    {% else %}
+                    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px;">
+                        <a href="{{ url_for('board.index') }}" class="btn btn-primary btn-large">Abrir Monitor de Triaje</a>
+                        <a href="{{ url_for('resources.capacity_board') }}" class="btn btn-secondary btn-large">Camas y Equipos</a>
+                        <a href="{{ url_for('admission.new_admission') }}" class="btn btn-secondary btn-large">+ Nueva Admisión</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endblock %}
+            </main>
+
+            <footer class="app-footer">
+                <div class="footer-inner">
+                    <span>SITRE · Estación Clínica de Triaje y Recursos · CSI Sarcobamba</span>
+                    <span class="footer-notice-pill">{{ SYSTEM_PROTOTYPE_NOTICE }}</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        function toggleEhrSidebar(open) {
+            var sb = document.getElementById("ehrSidebar");
+            var bd = document.getElementById("ehrBackdrop");
+            if (!sb || !bd) return;
+            if (open) {
+                sb.classList.add("is-open");
+                bd.classList.add("is-open");
+            } else {
+                sb.classList.remove("is-open");
+                bd.classList.remove("is-open");
+            }
+        }
+
+        (function () {
+            function tickGlobalClock() {
+                var el = document.getElementById("globalTopClock");
+                if (el) {
+                    el.textContent = new Date().toLocaleTimeString("es-BO", { hour12: false });
+                }
+            }
+            tickGlobalClock();
+            setInterval(tickGlobalClock, 1000);
+
+            var btn = document.getElementById("themeToggleBtn");
+            var lbl = document.getElementById("themeToggleLabel");
+            function syncLabel() {
+                var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+                if (lbl) lbl.textContent = isDark ? "Modo Día" : "Modo Noche";
+                if (btn) btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+            }
+            syncLabel();
+            if (btn) {
+                btn.addEventListener("click", function () {
+                    var current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+                    var next = current === "dark" ? "light" : "dark";
+                    document.documentElement.setAttribute("data-theme", next);
+                    try { localStorage.setItem("sitre-theme", next); } catch (e) {}
+                    syncLabel();
+                    window.dispatchEvent(new CustomEvent("sitre-theme-changed", { detail: { theme: next } }));
+                });
+            }
+        })();
+    </script>
+    <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/sitre_charts.js') }}?v=10.0"></script>
+    {% if current_user.is_authenticated and current_user.role in ['doctor', 'admin'] %}
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script>
+        (function () {
+            var myDocId = {{ current_user.id | tojson }};
+            var myRole = {{ current_user.role | tojson }};
+            var bellBtn = document.getElementById("doctorAlertBellBtn");
+            var badgeEl = document.getElementById("doctorAlertCountBadge");
+            var drawerEl = document.getElementById("doctorAlertDrawer");
+            var listEl = document.getElementById("doctorAlertDrawerList");
+            var toastEl = document.getElementById("doctorFloatingToast");
+            var seenKey = "sitre-seen-alerts-u" + myDocId;
+            var seenIds = {};
+            try {
+                seenIds = JSON.parse(sessionStorage.getItem(seenKey) || "{}");
+            } catch (e) { seenIds = {}; }
+
+            function saveSeen() {
+                try { sessionStorage.setItem(seenKey, JSON.stringify(seenIds)); } catch (e) {}
+            }
+
+            function playClinicalChime() {
+                try {
+                    var Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return;
+                    var ctx = new Ctx();
+                    [587.33, 783.99].forEach(function (freq, i) {
+                        var osc = ctx.createOscillator();
+                        var gain = ctx.createGain();
+                        osc.type = "sine";
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+                        gain.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + i * 0.14 + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.28);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(ctx.currentTime + i * 0.14);
+                        osc.stop(ctx.currentTime + i * 0.14 + 0.3);
+                    });
+                } catch (e) {}
+            }
+
+            function showDoctorToast(a) {
+                if (!toastEl || !a) return;
+                var lvl = a.current_level || 2;
+                var caseLink = a.case_id ? ('/doctor/case/' + a.case_id + '/clinical') : '/doctor/my-patients';
+                toastEl.style.display = "block";
+                toastEl.innerHTML =
+                    '<div class="doc-toast-head">' +
+                        '<span class="triage-badge triage-level-' + lvl + '">NUEVA ALERTA · NIVEL ' + lvl + '</span>' +
+                        '<button type="button" class="doc-toast-close" onclick="document.getElementById(\'doctorFloatingToast\').style.display=\'none\'">✕</button>' +
+                    '</div>' +
+                    '<div class="doc-toast-body">' +
+                        '<strong>' + (a.case_number || 'Caso de Urgencia') + (a.destination_area_code ? (' · Área ' + a.destination_area_code) : '') + '</strong>' +
+                        '<p>' + (a.message_es || '') + '</p>' +
+                    '</div>' +
+                    '<div class="doc-toast-actions">' +
+                        '<a href="' + caseLink + '" class="btn btn-primary" style="min-height:32px;padding:5px 12px;font-size:0.8rem;">Atender Paciente</a>' +
+                        (a.id ? '<button type="button" class="btn btn-secondary" style="min-height:32px;padding:5px 10px;font-size:0.78rem;" onclick="window.ackDoctorAlert(' + a.id + ')">Recibido ✓</button>' : '') +
+                    '</div>';
+                playClinicalChime();
+            }
+
+            window.ackDoctorAlert = function (alertId) {
+                fetch("/doctor/api/acknowledge-alert/" + alertId, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" }
+                })
+                .then(function (r) { return r.json(); })
+                .then(function () {
+                    if (toastEl) toastEl.style.display = "none";
+                    var card = document.getElementById("direct-alert-card-" + alertId);
+                    if (card) card.remove();
+                    refreshDoctorAlerts(false);
+                })
+                .catch(function () {});
+            };
+
+            function renderDrawerAlerts(alerts) {
+                if (!badgeEl || !listEl) return;
+                if (alerts.length > 0) {
+                    badgeEl.style.display = "inline-flex";
+                    badgeEl.textContent = String(alerts.length);
+                    if (bellBtn) bellBtn.classList.add("has-alerts");
+                } else {
+                    badgeEl.style.display = "none";
+                    if (bellBtn) bellBtn.classList.remove("has-alerts");
+                    listEl.innerHTML = '<div class="doc-alert-empty">No tiene alertas pendientes en su área.</div>';
+                    return;
+                }
+
+                listEl.innerHTML = alerts.map(function (a) {
+                    var lvl = a.current_level || 3;
+                    var link = a.case_id ? ('/doctor/case/' + a.case_id + '/clinical') : '/doctor/my-patients';
+                    return (
+                        '<div class="doc-drawer-item">' +
+                            '<div class="doc-drawer-item-top">' +
+                                '<span class="mono-num" style="font-weight:700;font-size:0.78rem;">' + (a.case_number || 'URGENCIA') + '</span>' +
+                                '<span class="triage-badge triage-level-' + lvl + '">Nivel ' + lvl + '</span>' +
+                            '</div>' +
+                            '<p class="doc-drawer-msg">' + a.message_es + '</p>' +
+                            '<div class="doc-drawer-actions">' +
+                                '<a href="' + link + '" class="btn btn-primary" style="min-height:28px;padding:3px 10px;font-size:0.76rem;">Atender</a>' +
+                                '<button type="button" class="btn btn-secondary" style="min-height:28px;padding:3px 9px;font-size:0.75rem;" onclick="window.ackDoctorAlert(' + a.id + ')">Recibido ✓</button>' +
+                            '</div>' +
+                        '</div>'
+                    );
+                }).join("");
+            }
+
+            function refreshDoctorAlerts(isInitial) {
+                fetch("/doctor/api/my-alerts", { headers: { "Accept": "application/json" } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data || data.status !== "success") return;
+                    var items = data.alerts || [];
+                    renderDrawerAlerts(items);
+                    items.forEach(function (a) {
+                        var sig = a.id + ":" + (a.created_at || "");
+                        if (!seenIds[sig]) {
+                            seenIds[sig] = true;
+                            saveSeen();
+                            showDoctorToast(a);
+                        }
+                    });
+                })
+                .catch(function () {});
+            }
+
+            if (bellBtn && drawerEl) {
+                bellBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    var open = drawerEl.hidden;
+                    drawerEl.hidden = !open;
+                    bellBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                document.addEventListener("click", function (e) {
+                    var wrap = document.getElementById("docBellWrap");
+                    if (wrap && !wrap.contains(e.target)) {
+                        drawerEl.hidden = true;
+                        bellBtn.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+
+            refreshDoctorAlerts(true);
+            setInterval(function () { refreshDoctorAlerts(false); }, 5000);
+
+            try {
+                var sock = io();
+                sock.on("specialist_alert", function (p) {
+                    var r = (p && p.routing) || {};
+                    if (myRole === "admin" || !r.doctor_id || r.doctor_id === myDocId) {
+                        var alertObj = (p && p.alert) || {
+                            case_id: p.case_id,
+                            case_number: p.case_number,
+                            current_level: p.final_level,
+                            destination_area_code: r.area_code,
+                            message_es: "Paciente " + (p.patient_name || "") + " (" + (p.finding_title || "") + ") derivado a " + (r.area_name || r.area_code || "su área")
+                        };
+                        var sig = (alertObj.id || p.case_id) + ":" + (alertObj.created_at || "live");
+                        seenIds[sig] = true;
+                        saveSeen();
+                        showDoctorToast(alertObj);
+                        refreshDoctorAlerts(false);
+                    }
+                });
+            } catch (e) {}
+        })();
+    </script>
+    {% endif %}
+    {% block extra_js %}
+    {% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Auditoria del Sistema - SITRE{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+    <div>
+        <h2>Bitacora Inmutable de Auditoria del Sistema</h2>
+        <p class="text-secondary">Trazabilidad completa: Quien, cuando, que cambio, motivo e IP de origen.</p>
+    </div>
+    <span class="badge badge-status" style="background-color: #fee2e2; color: #991b1b;">REGISTRO INMUTABLE</span>
+</div>
+
+<div class="panel-card">
+    <div class="table-responsive">
+        <table class="table-cases">
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Usuario</th>
+                    <th>Accion</th>
+                    <th>Entidad</th>
+                    <th>Motivo Clinico / Operativo</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                    <tr>
+                        <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '--' }}</td>
+                        <td><strong>{{ log.user.username if log.user else 'Sistema / Anonimo' }}</strong></td>
+                        <td><code>{{ log.action }}</code></td>
+                        <td>{{ log.entity_name }} #{{ log.entity_id or '--' }}</td>
+                        <td>{{ log.reason or '--' }}</td>
+                        <td><small>{{ log.ip_address or 'Local' }}</small></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-muted">No se registran eventos de auditoria.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
